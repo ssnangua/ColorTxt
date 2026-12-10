@@ -19,14 +19,29 @@ const WESTERN_CHARDET_ENCODINGS = new Set([
   "cp1252",
 ]);
 
-function normalizeEncodingName(raw: string): string {
+/**
+ * UI / 保存用的规范名。GB2312 / GBK / GB18030 分开保留，避免底栏与另存一律变成 GB18030。
+ * 仅做别名归一（如 gb-2312 → gb2312）。
+ */
+export function normalizeEncodingName(raw: string): string {
   const u = raw.trim().toLowerCase().replace(/\s+/g, "").replace(/_/g, "-");
   if (!u) return "utf8";
   if (u === "utf-8" || u === "utf8") return "utf8";
-  if (u === "gb2312" || u === "gbk" || u === "gb-2312") return "gb18030";
-  if (u === "utf-16le" || u === "utf-16-le") return "utf16le";
-  if (u === "utf-16be" || u === "utf-16-be") return "utf16be";
+  if (u === "gb2312" || u === "gb-2312" || u === "csgb2312") return "gb2312";
+  if (u === "gbk" || u === "cp936" || u === "windows-936" || u === "ms936") {
+    return "gbk";
+  }
+  if (u === "gb18030") return "gb18030";
+  if (u === "utf-16le" || u === "utf16le" || u === "utf-16-le") return "utf16le";
+  if (u === "utf-16be" || u === "utf16be" || u === "utf-16-be") return "utf16be";
   return raw.trim();
+}
+
+/** 解码用：中文 ANSI 族用 GB18030 超集，扩展汉字不易解失败；与展示/保存名解耦 */
+export function encodingForIconvDecode(raw: string): string {
+  const n = normalizeEncodingName(raw);
+  if (n === "gb2312" || n === "gbk") return "gb18030";
+  return n;
 }
 
 function encodingFromBom(sample: Buffer): string | null {
@@ -43,6 +58,121 @@ function encodingFromBom(sample: Buffer): string | null {
     if (sample[0] === 0xfe && sample[1] === 0xff) return "utf16be";
   }
   return null;
+}
+
+function isBmpTextCodeUnit(code: number): boolean {
+  return (
+    code === 0x09 ||
+    code === 0x0a ||
+    code === 0x0d ||
+    (code >= 0x20 && code <= 0x7e) ||
+    (code >= 0xa0 && code <= 0x2ff) ||
+    (code >= 0x370 && code <= 0x52f) ||
+    (code >= 0x1e00 && code <= 0x1fff) ||
+    (code >= 0x2000 && code <= 0x206f) ||
+    (code >= 0x3000 && code <= 0x303f) ||
+    (code >= 0x3040 && code <= 0x30ff) ||
+    (code >= 0x3400 && code <= 0x4dbf) ||
+    (code >= 0x4e00 && code <= 0x9fff) ||
+    (code >= 0xf900 && code <= 0xfaff) ||
+    (code >= 0xff00 && code <= 0xffef)
+  );
+}
+
+/**
+ * 无 BOM 的 UTF-16：须在 ASCII/UTF-8 捷径之前判断。
+ * - 西欧文本：奇数（LE）/偶数（BE）位大量 0x00
+ * - 中日韩等 BMP：双字节均可落在 <0x80，会被误判为 ASCII；用码元可打印率区分
+ */
+function encodingFromUtf16WithoutBom(sample: Buffer): string | null {
+  // 至少 4 个码元；过短时 NUL/CJK 统计不稳
+  if (sample.length < 8) return null;
+  const n = sample.length - (sample.length % 2);
+  if (n < 8) return null;
+  const units = n / 2;
+
+  let nullOdd = 0;
+  let nullEven = 0;
+  let textLe = 0;
+  let textBe = 0;
+  let badLe = 0;
+  let badBe = 0;
+  let cjkLe = 0;
+  let cjkBe = 0;
+
+  for (let i = 0; i < n; i += 2) {
+    const lo = sample[i]!;
+    const hi = sample[i + 1]!;
+    if (lo === 0) nullEven++;
+    if (hi === 0) nullOdd++;
+
+    const le = lo | (hi << 8);
+    const be = (lo << 8) | hi;
+    if (le === 0) {
+      /* skip */
+    } else if (isBmpTextCodeUnit(le)) {
+      textLe++;
+      if (le >= 0x4e00 && le <= 0x9fff) cjkLe++;
+    } else if (le < 0xd800 || le > 0xdfff) {
+      badLe++;
+    }
+    if (be === 0) {
+      /* skip */
+    } else if (isBmpTextCodeUnit(be)) {
+      textBe++;
+      if (be >= 0x4e00 && be <= 0x9fff) cjkBe++;
+    } else if (be < 0xd800 || be > 0xdfff) {
+      badBe++;
+    }
+  }
+
+  // ASCII/拉丁 UTF-16：一半码元高字节为 0（对合法 UTF-8/ASCII 也安全）
+  if (nullOdd / units >= 0.3 && nullEven / units <= 0.08) return "utf16le";
+  if (nullEven / units >= 0.3 && nullOdd / units <= 0.08) return "utf16be";
+
+  // 英文 UTF-8 误配对会刷出大量「伪 CJK」；无 NUL 信号时不对合法 UTF-8/纯 ASCII 猜 UTF-16
+  // （纯 BMP 且双字节均 <0x80 的无 BOM 中文 UTF-16 与 ASCII 不可可靠区分；保存路径会写回 BOM）
+  if (isAsciiOnly(sample) || isValidUtf8(sample)) return null;
+
+  const leOk = textLe / units >= 0.85 && badLe / units <= 0.08;
+  const beOk = textBe / units >= 0.85 && badBe / units <= 0.08;
+  if (!leOk && !beOk) return null;
+
+  // 含 >=U+8000 等时会出现高字节，UTF-8 非法；用 CJK 占比在 LE/BE 间破平
+  const strongCjkLe = cjkLe / units >= 0.25;
+  const strongCjkBe = cjkBe / units >= 0.25;
+  if (strongCjkLe || strongCjkBe) {
+    if (cjkLe > cjkBe && leOk) return "utf16le";
+    if (cjkBe > cjkLe && beOk) return "utf16be";
+    if (cjkLe === cjkBe) {
+      if (nullOdd > nullEven && leOk) return "utf16le";
+      if (nullEven > nullOdd && beOk) return "utf16be";
+      if (leOk) return "utf16le";
+    }
+  }
+
+  if (leOk && textLe >= textBe + Math.max(2, units * 0.05)) return "utf16le";
+  if (beOk && textBe >= textLe + Math.max(2, units * 0.05)) return "utf16be";
+  return null;
+}
+
+/** 写出文本文件字节：UTF-16 始终带 BOM（iconv 编码本身不写 BOM，解码会吃掉 U+FEFF） */
+export function encodeTextFileBuffer(content: string, encodingRaw: string): Buffer {
+  const encoding = normalizeEncodingName(encodingRaw);
+  // 「保存为 ANSI (GBK)」：会话/底栏仍记 gbk；字节用 GB18030（常用字与 GBK 同长，生僻字可落盘）
+  const encodeAs = encoding === "gbk" ? "gb18030" : encoding;
+  const text = content.startsWith("\uFEFF") ? content.slice(1) : content;
+  if (!iconv.encodingExists(encodeAs)) {
+    throw new Error(`不支持的编码: ${encodingRaw}`);
+  }
+  const body = iconv.encode(text, encodeAs);
+  if (encoding === "utf16le") {
+    return Buffer.concat([Buffer.from([0xff, 0xfe]), body]);
+  }
+  if (encoding === "utf16be") {
+    return Buffer.concat([Buffer.from([0xfe, 0xff]), body]);
+  }
+  return body;
 }
 
 function isAsciiOnly(sample: Buffer): boolean {
@@ -123,6 +253,9 @@ export function detectEncodingFromSample(
 
   const bom = encodingFromBom(sample);
   if (bom) return bom;
+  // 须在 ASCII/UTF-8 捷径前：无 BOM 的 UTF-16LE 中文双字节常全部 <0x80，会被误判为 ASCII/UTF-8
+  const utf16 = encodingFromUtf16WithoutBom(sample);
+  if (utf16) return utf16;
   if (isAsciiOnly(sample)) return "utf8";
   if (isValidUtf8(sample)) return "utf8";
 
@@ -135,7 +268,8 @@ export function detectEncodingFromSample(
   if (
     shouldPreferGbkFamily(sample, chardetEnc || undefined, confidence, locale)
   ) {
-    return "gb18030";
+    // 启发式分不出 GB2312/GBK/GB18030；Windows 中文 TXT 习惯称 GBK
+    return "gbk";
   }
 
   if (chardetEnc && confidence >= CHARDET_CONFIDENCE_MIN) {
@@ -148,7 +282,7 @@ export function detectEncodingFromSample(
     if (iconv.encodingExists(normalized)) return normalized;
   }
 
-  if (looksLikeGbkFamily(sample)) return "gb18030";
+  if (looksLikeGbkFamily(sample)) return "gbk";
   return "utf8";
 }
 
@@ -170,10 +304,10 @@ function isUtf8RequestCharset(charset?: string): boolean {
 }
 
 function decodeWithEncoding(raw: Buffer, encoding: string): string | undefined {
-  const normalized = normalizeEncodingName(encoding);
-  if (!iconv.encodingExists(normalized)) return undefined;
+  const codec = encodingForIconvDecode(encoding);
+  if (!iconv.encodingExists(codec)) return undefined;
   try {
-    return iconv.decode(raw, normalized);
+    return iconv.decode(raw, codec);
   } catch {
     return undefined;
   }

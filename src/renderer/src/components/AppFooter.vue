@@ -93,7 +93,7 @@ const emit = defineEmits<{
   pathUploadBookPackWebDav: [];
   pathUpdateBookPackWebDav: [];
   pathClearReadingData: [];
-  saveFileAsEncoding: [encoding: "utf8" | "gb2312"];
+  saveFileAsEncoding: [encoding: "utf8" | "gbk"];
   pomodoroStart: [];
   pomodoroToggleDisplayMode: [];
   pomodoroTogglePause: [];
@@ -113,7 +113,7 @@ const encodingLinkRef = ref<HTMLButtonElement | null>(null);
 
 const encodingMenuItems = [
   { id: "utf8", label: "保存为 UTF-8" },
-  { id: "gb2312", label: "保存为 GB2312" },
+  { id: "gbk", label: "保存为 ANSI (GBK)" },
 ] as const;
 
 const pathMenuItems = computed(() => {
@@ -245,7 +245,7 @@ function onEncodingLinkClick(ev: MouseEvent) {
 function onEncodingMenuSelect(id: string) {
   closeEncodingMenu();
   if (id === "utf8") emit("saveFileAsEncoding", "utf8");
-  if (id === "gb2312") emit("saveFileAsEncoding", "gb2312");
+  if (id === "gbk") emit("saveFileAsEncoding", "gbk");
 }
 
 function onPathMenuSelect(id: string) {

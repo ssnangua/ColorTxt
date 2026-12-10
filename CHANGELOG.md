@@ -3,6 +3,7 @@
 改进：
 
 - 「设置 → 代理」对主进程出网统一生效（AI、语音朗读、WebDAV、词典、书源等）；本机地址仍直连 [#129](https://github.com/ssnangua/ColorTxt/issues/129)
+- 文本编码：底栏展示与保存保留 **GB2312 / GBK / GB18030**（解码仍可用超集）；启发式中文 ANSI 显示为 GBK；菜单「保存为 ANSI (GBK)」（写出 GB18030）
 - 新增公开 [隐私政策](./PRIVACY.md)（本地优先、按需出网说明），供 WinGet 等分发使用 [#128](https://github.com/ssnangua/ColorTxt/issues/128)
 
 修复：
@@ -11,6 +12,7 @@
 - 远程向量「测试连接」：自建网关别名映射导致响应 `model` 与请求不一致时不再误判失败 [#120](https://github.com/ssnangua/ColorTxt/issues/120)
 - 找书「边界滚动切章」关闭后重启被重置为开启：读盘白名单漏了该字段 [#117](https://github.com/ssnangua/ColorTxt/issues/117)
 - 书源登录：`source.putLoginHeader` / `removeLoginHeader`；`java.get/post/connect` 第二参请求头支持对象、Map 与松散 JSON [#116](https://github.com/ssnangua/ColorTxt/issues/116)
+- TXT **UTF-16** 保存丢失 BOM：重开误判为 UTF-8 乱码；写出补 BOM，并增强无 BOM 探测 [#115](https://github.com/ssnangua/ColorTxt/issues/115)
 
 ## 3.8.14
 
@@ -627,7 +629,7 @@
 - 书签列表：显示章节名，编辑书签支持「更新为当前行」
 - 信息栏：
   - 点击文件路径弹出菜单（在文件管理器中显示、重新加载、关闭文件）
-  - 点击编码弹出菜单（保存为 UTF-8、保存为 GB2312）
+  - 点击编码弹出菜单（保存为 UTF-8、保存为 ANSI (GBK)）
 
 ## 1.4
 

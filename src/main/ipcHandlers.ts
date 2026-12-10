@@ -29,7 +29,12 @@ import {
 } from "@shared/systemFontFace";
 import { listRawSystemFontFaces } from "./systemFontFaces";
 import iconv from "iconv-lite";
-import { detectTextFileEncoding } from "./detectTextEncoding";
+import {
+  detectTextFileEncoding,
+  encodeTextFileBuffer,
+  encodingForIconvDecode,
+  normalizeEncodingName,
+} from "./detectTextEncoding";
 import { EBOOK_DOT_EXTENSIONS } from "@shared/ebookExtensions";
 import type { ColorTxtShowMessageBoxResult } from "@shared/colorTxtShowMessageBox";
 import { parseShowMessageBoxOptions } from "./messageBoxInvoke";
@@ -635,7 +640,7 @@ export function registerMainIpcHandlers(
     try {
       const encoding = await detectEncoding(resolved);
       const buf = await readFile(resolved);
-      const text = iconv.decode(buf, encoding);
+      const text = iconv.decode(buf, encodingForIconvDecode(encoding));
       return { ok: true as const, text, encoding };
     } catch (e) {
       return {
@@ -659,10 +664,11 @@ export function registerMainIpcHandlers(
       }
       const encoding =
         typeof encodingRaw === "string" && encodingRaw.trim()
-          ? encodingRaw.trim()
+          ? normalizeEncodingName(encodingRaw)
           : "utf8";
       try {
-        const buf = iconv.encode(content, encoding);
+        // UTF-16：iconv.encode 不写 BOM，而解码会剥掉 U+FEFF；须自行补 BOM，否则重开会误判为 UTF-8
+        const buf = encodeTextFileBuffer(String(content ?? ""), encoding);
         await mkdir(path.dirname(resolved), { recursive: true });
         await writeFile(resolved, buf);
         return { ok: true as const };
@@ -989,7 +995,7 @@ export function registerMainIpcHandlers(
 
     try {
       const encoding = await detectEncoding(physicalPath);
-      const decoder = iconv.getDecoder(encoding);
+      const decoder = iconv.getDecoder(encodingForIconvDecode(encoding));
       const fileStream = createReadStream(physicalPath, {
         highWaterMark: 1024 * 256,
       });

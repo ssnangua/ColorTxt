@@ -94,6 +94,8 @@ export function useAppWindowBindings(deps: {
   readerLetterSpacingPx: Ref<number>;
   monacoFontFamily: Ref<string>;
   fileEncoding: Ref<string>;
+  /** 保存时写入磁盘的 iconv 编码（与底栏展示解耦） */
+  readerSaveEncoding: Ref<string>;
   loading: Ref<boolean>;
   /** 打开文件流式读取进度 0–100；无总大小时为 null */
   loadingProgressPercent: Ref<number | null>;
@@ -369,6 +371,11 @@ export function useAppWindowBindings(deps: {
         deps.fileEncoding.value = formatTextEncodingLabel(
           payload.encoding || "-",
         );
+        const enc = (payload.encoding || "").trim();
+        if (enc) {
+          // 与编辑态加载一致：流式打开也要记下保存编码，避免底栏显示 UTF-16 却按默认 utf8 写出
+          deps.readerSaveEncoding.value = enc;
+        }
         const total = payload.totalBytes;
         deps.loadingProgressPercent.value = total > 0 ? 0 : null;
       }),
