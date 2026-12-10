@@ -79,7 +79,7 @@
 | 本地 WebUI | `a1111` | `http://127.0.0.1:7860` | — |
 | 本地 ComfyUI | `comfyui` | `http://127.0.0.1:8188` | — |
 | OpenAI Images | `openai_images` | `https://api.openai.com/v1` | `gpt-image-2` |
-| Agnes AI | `agnes_images` | `https://apihub.agnes-ai.com/v1` | `agnes-image-2.1-flash` |
+| Agnes AI | `agnes_images` | `https://apihub.agnes-ai.com/v1`（聚焦接口地址可改国际备用 / 中国服务，与对话一致） | `agnes-image-2.1-flash` |
 | 阿里云通义万相（DashScope） | `dashscope_wanx` | `https://dashscope.aliyuncs.com` | `wan2.6-t2i` |
 | MiniMax | `minimax_images` | `https://api.minimaxi.com/v1` | `image-01` |
 | MiniMax Images | `minimax_h3_images` | `https://api.minimaxi.com/v1`（国内默认映射 `api.minimax.cn`） | `MiniMax-H3-Image` |
@@ -94,7 +94,7 @@
 - **自定义 OpenAI 兼容 Images**（`openai_compat_images`）：走 **`ai/txt2img/openAI.ts`**（与官方 OpenAI Images 同一套请求）。**仅 DALL·E 2/3** 发送 `response_format: b64_json`；**`gpt-image-*` 不传该字段**（官方与多数网关会 400 `unknown_parameter`，模型固定返回 base64）。可选 `quality`。解析同时支持 `data[0].b64_json` 与 `data[0].url`。**尺寸为自由宽高 64–2048**（与本地 WebUI 相同 UI），便于对接未知网关（如仅支持非 OpenAI 官方分辨率的代理）。
 - **MiniMax**（`minimax_images`）：专用 **`ai/txt2img/minimax.ts`**，`POST {baseUrl}/image_generation`（默认 Base 含 `/v1`，与对话一致），按宽高推导 **`aspect_ratio`**；默认模型 **`image-01`**；测试连接走 **`GET {baseUrl}/models`**（不出图）。
 - **MiniMax Images**（`minimax_h3_images`）：同文件 **`fetchMinimaxH3ImagesBuffer`**，`POST {baseUrl}/images/generations`（`size` + `b64_json`）；默认模型 **`MiniMax-H3-Image`**（另有 Highspeed）；与旧 MiniMax 协议不同，故独立服务商；测试连接同样 **`GET {baseUrl}/models`**。
-- **Agnes AI**（`agnes_images`）：专用 **`ai/txt2img/agnes.ts`**，仍走 `POST …/images/generations`，但文生图 Base64 用顶层 **`return_base64: true`**（**勿**发顶层 `response_format`，与 OpenAI 官方不同）；默认模型 **`agnes-image-2.1-flash`**；固定尺寸档含 **1024×768** 等（见 **`txt2ImgCloudSizePresets`**）。API Key 控制台：**`AGNES_API_KEY_CONSOLE_URL`**。
+- **Agnes AI**（`agnes_images`）：专用 **`ai/txt2img/agnes.ts`**，仍走 `POST …/images/generations`，但文生图 Base64 用顶层 **`return_base64: true`**（**勿**发顶层 `response_format`，与 OpenAI 官方不同）；默认模型 **`agnes-image-2.1-flash`**；固定尺寸档含 **1024×768** 等（见 **`txt2ImgCloudSizePresets`**）。接口地址聚焦时建议列表与对话相同（**`AGNES_API_BASE_URL_SUGGESTIONS`**）。API Key 控制台：**`AGNES_API_KEY_CONSOLE_URL`**。
 - **测试连接**：**`ai:txt2img`** 的 **`testConnection`** 走 **`ai/txt2img/testConnection.ts`**，仅校验地址/密钥（如 OpenAI `/models`、万相 models、MiniMax models、Stability 账户等），**不出图、不消耗图像额度**；设置页由 **`AppConnectionTestButton`** + **`useConnectionTest`** 展示 pending/成功/失败（成功不弹框）。
 - **侧栏「角色立绘生成」**（**`CharacterPortraitGenerateModal`**，经 **`CharacterEditDrawer`**）：**画风（本书）** + **角色形象** + **负面描述**（仅 **SD 系** backend 显示输入框；云端不展示，负面由设置内通用项与 prompt 整理承担）。字段仍持久化为 `characterBookStyle.stylePrefixZh` 与角色的 `promptZh` / `negativeZh`。关闭弹窗（应用 / 取消 / 关闭按钮）时同步草稿并 **`characterFileMetaPatch`**；打开弹窗或设置 **确定** 后递增的 **`aiConfigSyncNonce`** 会刷新侧栏对当前 **`txt2img.backend`** 的判断（实际出图 IPC 每次 **`configGet`** 读最新配置）。
 - 切换服务商会**覆盖**当前 `apiBaseUrl`（及云端默认模型/尺寸）；兼容代理可选手填地址；手改地址**不**反推服务商。
@@ -198,7 +198,7 @@ cardShellWrap（悬停抬高 z-index）
 
 #### 远程嵌入（`embedding.provider === "remote"`）
 
-- OpenAI 兼容：远程仅配置 **`embedding.baseUrl`**（与对话相同），主进程用 **`openAiCompatModelsUrl`** / **`openAiCompatEmbeddingsUrl`** 派生 **`GET …/models`**、**`POST …/embeddings`**。**设置 → 向量模型 → 远程 API** 使用 **`CHAT_API_PROVIDER_PRESETS`** + **接口地址**；嵌入 **模型** 为 **`ApiEndpointInput`** + 拉取建议，可手输 **`remoteModel`**。**单次嵌入条数**（**`embedding.remoteEmbedBatchSize`**）控制建索引时每批送入 `/embeddings` 的文本条数。**测试连接 / 探测维度**以返回向量为准，**不**因响应 `model` 与请求别名不同而失败（自建网关常映射上游真实 id）。
+- OpenAI 兼容：远程仅配置 **`embedding.baseUrl`**（与对话相同），主进程用 **`openAiCompatModelsUrl`** / **`openAiCompatEmbeddingsUrl`** 派生 **`GET …/models`**、**`POST …/embeddings`**。**设置 → 向量模型 → 远程 API** 使用 **`CHAT_API_PROVIDER_PRESETS`** + **接口地址**（选 **Agnes AI** 或地址匹配 Agnes 时，聚焦可改国际主 / 备用 / 中国服务，与对话一致）；嵌入 **模型** 为 **`ApiEndpointInput`** + 拉取建议，可手输 **`remoteModel`**。**单次嵌入条数**（**`embedding.remoteEmbedBatchSize`**）控制建索引时每批送入 `/embeddings` 的文本条数。**测试连接 / 探测维度**以返回向量为准，**不**因响应 `model` 与请求别名不同而失败（自建网关常映射上游真实 id）。
 
 ### 深度思考
 

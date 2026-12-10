@@ -14,6 +14,8 @@ import {
 } from "@shared/builtinEmbeddingModels";
 import { buildBuiltinEmbeddingIpcPayload } from "@shared/builtinEmbeddingIpc";
 import {
+  AGNES_API_BASE_URL_SUGGESTIONS,
+  agnesApiLikely,
   CHAT_API_PROVIDER_CUSTOM_ID,
   CHAT_API_PROVIDER_PRESETS,
   DEFAULT_EMBEDDING_REMOTE_BASE_URL,
@@ -75,6 +77,17 @@ const embedProviderDisplayLabel = computed(() => {
   const id = embedProviderPresetId.value;
   if (!id) return "";
   return CHAT_API_PROVIDER_PRESETS.find((p) => p.id === id)?.label ?? "";
+});
+
+/** Agnes：聚焦接口地址时给出国际主 / 备用 / 中国站建议 */
+const embedBaseUrlSuggestionItems = computed(() => {
+  if (
+    embedProviderPresetId.value === "agnes" ||
+    agnesApiLikely(modelValue.value.embedding.baseUrl)
+  ) {
+    return AGNES_API_BASE_URL_SUGGESTIONS;
+  }
+  return [];
 });
 
 function onEmbedProviderPresetSelect(id: string) {
@@ -620,6 +633,7 @@ async function runEmbedConnectionTest(): Promise<ConnectionTestResult> {
               <ApiEndpointInput
                 v-model="modelValue.embedding.baseUrl"
                 :suggestions="[]"
+                :suggestion-items="embedBaseUrlSuggestionItems"
                 input-class="vecRowStretchInput"
                 aria-label="向量模型接口地址"
               />

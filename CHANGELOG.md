@@ -13,7 +13,7 @@
 
 修复：
 
-- 「设置 → AI 阅读助手」选 **Agnes AI** 时，聚焦「接口地址」可选择国际主端点 / 国际备用 / 中国服务 [#129](https://github.com/ssnangua/ColorTxt/issues/129)
+- 「设置 → AI 阅读助手 / 向量模型 / 角色卡」选 **Agnes AI** 时，聚焦「接口地址」可选择国际主端点 / 国际备用 / 中国服务 [#129](https://github.com/ssnangua/ColorTxt/issues/129)
 - 远程向量「测试连接」：自建网关别名映射导致响应 `model` 与请求不一致时不再误判失败 [#120](https://github.com/ssnangua/ColorTxt/issues/120)
 - 有块级插图时，阅读区宽度变化后现在会恢复视口锚点，避免大范围漂移 [#118](https://github.com/ssnangua/ColorTxt/issues/118)
 - 找书「边界滚动切章」关闭后重启被重置为开启：读盘白名单漏了该字段 [#117](https://github.com/ssnangua/ColorTxt/issues/117)

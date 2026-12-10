@@ -2,6 +2,8 @@
 import { computed, ref, watch } from "vue";
 import type { AIConfig } from "@shared/aiTypes";
 import {
+  AGNES_API_BASE_URL_SUGGESTIONS,
+  agnesApiLikely,
   TXT2IMG_BACKEND_PRESETS,
   findTxt2ImgBackendPreset,
 } from "@shared/apiEndpointPresets";
@@ -125,6 +127,17 @@ const txt2imgShowOpenAiQuality = computed(
 const cloudModelSuggestions = computed(() =>
   getTxt2ImgCloudModelSuggestions(txt2imgBackend.value),
 );
+
+/** Agnes：聚焦接口地址时给出国际主 / 备用 / 中国站建议 */
+const txt2imgBaseUrlSuggestionItems = computed(() => {
+  if (
+    txt2imgBackend.value === "agnes_images" ||
+    agnesApiLikely(modelValue.value.txt2img.apiBaseUrl)
+  ) {
+    return AGNES_API_BASE_URL_SUGGESTIONS;
+  }
+  return [];
+});
 
 const txt2imgQualitySelectItems = computed((): CustomSelectItem[] =>
   TXT2IMG_OPENAI_QUALITY_OPTIONS.map((o) => ({
@@ -648,12 +661,11 @@ defineExpose({
         <div class="settingsRow">
           <div class="settingsRowMain settingsRowMain--baseline">
             <span class="settingsLabel short">接口地址</span>
-            <input
+            <ApiEndpointInput
               v-model="modelValue.txt2img.apiBaseUrl"
-              type="text"
-              autocomplete="off"
-              spellcheck="false"
-              class="settingsStretchInput txt2imgRowStretchInput"
+              :suggestions="[]"
+              :suggestion-items="txt2imgBaseUrlSuggestionItems"
+              input-class="txt2imgRowStretchInput"
               aria-label="文生图接口地址"
             />
           </div>

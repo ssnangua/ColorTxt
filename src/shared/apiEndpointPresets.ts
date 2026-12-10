@@ -24,7 +24,7 @@ export const AGNES_API_BASE_URL_CN = "https://api.agnes-ai.cn/v1";
 export const AGNES_API_KEY_CONSOLE_URL =
   "https://platform.agnes-ai.com/settings/apiKeys";
 
-/** 对话 / 文生图「接口地址」聚焦建议（国际主 / 备用 / 中国） */
+/** 对话 / 向量 / 文生图「接口地址」聚焦建议（国际主 / 备用 / 中国） */
 export const AGNES_API_BASE_URL_SUGGESTIONS: readonly {
   id: string;
   description: string;
