@@ -88,7 +88,7 @@
     "beforePack": "scripts/electron-before-pack.mjs",
     "onNodeModuleFile": "scripts/electron-on-node-module-file.mjs",
     "toolsets": {
-      "appimage": "1.0.2"
+      "appimage": "1.0.3"
     },
     "directories": {
       "output": "release"
