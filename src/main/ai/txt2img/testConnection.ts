@@ -1,5 +1,8 @@
 import type { AITxt2ImgConfig } from "@shared/aiTypes";
-import { resolveMinimaxImageApiBase } from "@shared/apiEndpointPresets";
+import {
+  resolveMinimaxH3ImageApiBase,
+  resolveMinimaxImageApiBase,
+} from "@shared/apiEndpointPresets";
 import { fetchOpenAiCompatModelIds } from "../infra/openAiCompatModelList";
 import {
   errorFromTxt2ImgCatch,
@@ -132,11 +135,14 @@ async function testStability(txt2img: AITxt2ImgConfig): Promise<TestResult> {
   }
 }
 
-async function testMinimax(txt2img: AITxt2ImgConfig): Promise<TestResult> {
-  const keyR = requireTxt2ImgApiKey(txt2img.apiKey, "MiniMax");
+async function testMinimaxModels(
+  txt2img: AITxt2ImgConfig,
+  label: string,
+  resolveBase: (apiBaseUrl: string) => string,
+): Promise<TestResult> {
+  const keyR = requireTxt2ImgApiKey(txt2img.apiKey, label);
   if (!keyR.ok) return keyR;
-  const base = resolveMinimaxImageApiBase(txt2img.apiBaseUrl, txt2img.cloudModel);
-  const url = `${base}/models`;
+  const url = `${resolveBase(txt2img.apiBaseUrl)}/models`;
   try {
     const res = await fetch(url, {
       headers: { Authorization: `Bearer ${keyR.key}` },
@@ -145,7 +151,7 @@ async function testMinimax(txt2img: AITxt2ImgConfig): Promise<TestResult> {
     if (res.ok) return { ok: true };
     return {
       ok: false,
-      error: `MiniMax HTTP ${res.status}: ${raw.slice(0, 300)}`,
+      error: `${label} HTTP ${res.status}: ${raw.slice(0, 300)}`,
     };
   } catch (e) {
     return { ok: false, error: errorFromTxt2ImgCatch(e) };
@@ -173,7 +179,17 @@ export async function testTxt2ImgConnection(
     case "dashscope_wanx":
       return testDashScope(txt2img);
     case "minimax_images":
-      return testMinimax(txt2img);
+      return testMinimaxModels(
+        txt2img,
+        "MiniMax",
+        resolveMinimaxImageApiBase,
+      );
+    case "minimax_h3_images":
+      return testMinimaxModels(
+        txt2img,
+        "MiniMax Images",
+        resolveMinimaxH3ImageApiBase,
+      );
     case "stability":
       return testStability(txt2img);
     default:

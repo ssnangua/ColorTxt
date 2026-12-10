@@ -4,7 +4,10 @@ import { fetchA1111ImageBuffer } from "./a1111";
 import { fetchAgnesImagesBuffer } from "./agnes";
 import { fetchComfyUIImageBuffer } from "./comfy";
 import { fetchDashScopeWanxImageBuffer } from "./dashScope";
-import { fetchMinimaxImagesBuffer } from "./minimax";
+import {
+  fetchMinimaxH3ImagesBuffer,
+  fetchMinimaxImagesBuffer,
+} from "./minimax";
 import { fetchOpenAiImagesBuffer } from "./openAI";
 import { fetchStabilityImageBuffer } from "./stability";
 import { requireTxt2ImgApiKey } from "./shared";
@@ -28,6 +31,8 @@ export async function fetchTxt2ImgImageBuffer(
           ? "Agnes"
           : backend === "minimax_images"
             ? "MiniMax"
+          : backend === "minimax_h3_images"
+            ? "MiniMax Images"
           : backend === "openai_compat_images"
             ? "文生图"
             : "OpenAI";
@@ -50,6 +55,8 @@ export async function fetchTxt2ImgImageBuffer(
       return fetchDashScopeWanxImageBuffer(txt2img, p, signal);
     case "minimax_images":
       return fetchMinimaxImagesBuffer(txt2img, p, signal);
+    case "minimax_h3_images":
+      return fetchMinimaxH3ImagesBuffer(txt2img, p, signal);
     case "stability":
       return fetchStabilityImageBuffer(txt2img, p, neg, signal);
     case "a1111":

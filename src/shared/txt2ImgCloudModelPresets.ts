@@ -5,10 +5,14 @@ export type Txt2ImgCloudBackendId = Exclude<
   "a1111" | "comfyui"
 >;
 
-const MINIMAX_H3_IMAGE_MODELS = ["MiniMax-H3-Image", "MiniMax-H3-Image-Highspeed"];
+/** MiniMax H3（`minimax_h3_images`）模型 id */
+export const MINIMAX_H3_IMAGE_MODELS = [
+  "MiniMax-H3-Image",
+  "MiniMax-H3-Image-Highspeed",
+] as const;
 
 export function isMinimaxH3ImageModel(model: string): boolean {
-  return MINIMAX_H3_IMAGE_MODELS.includes(model.trim());
+  return (MINIMAX_H3_IMAGE_MODELS as readonly string[]).includes(model.trim());
 }
 
 /**
@@ -28,7 +32,8 @@ export const TXT2IMG_CLOUD_MODEL_SUGGESTIONS: Record<
     "dall-e-2",
   ],
   agnes_images: ["agnes-image-2.1-flash", "agnes-image-2.0-flash"],
-  minimax_images: [...MINIMAX_H3_IMAGE_MODELS, "image-01"],
+  minimax_images: ["image-01"],
+  minimax_h3_images: [...MINIMAX_H3_IMAGE_MODELS],
   dashscope_wanx: [
     "wan2.6-t2i",
     "wan2.5-t2i-preview",

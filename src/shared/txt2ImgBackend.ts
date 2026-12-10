@@ -18,6 +18,7 @@ const NATURAL_BACKENDS: readonly AITxt2ImgBackend[] = [
   "agnes_images",
   "dashscope_wanx",
   "minimax_images",
+  "minimax_h3_images",
   "openai_compat_images",
 ];
 
@@ -59,6 +60,7 @@ export const TXT2IMG_DEFAULT_CLOUD_MODEL: Record<
   agnes_images: "agnes-image-2.1-flash",
   dashscope_wanx: "wan2.6-t2i",
   minimax_images: "image-01",
+  minimax_h3_images: "MiniMax-H3-Image",
   stability: "ultra",
   openai_compat_images: "gpt-image-2",
 };

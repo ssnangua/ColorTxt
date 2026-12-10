@@ -1,21 +1,28 @@
 import { request } from "undici";
 import type { AITxt2ImgConfig } from "@shared/aiTypes";
-import { resolveMinimaxImageApiBase } from "@shared/apiEndpointPresets";
+import {
+  resolveMinimaxH3ImageApiBase,
+  resolveMinimaxImageApiBase,
+} from "@shared/apiEndpointPresets";
 import {
   minimaxAspectRatio,
   resolveTxt2ImgSize,
   TXT2IMG_DEFAULT_CLOUD_MODEL,
 } from "@shared/txt2ImgBackend";
-import { isMinimaxH3ImageModel } from "@shared/txt2ImgCloudModelPresets";
 import {
   bufferFromImageUrl,
   errorFromTxt2ImgCatch,
   requireTxt2ImgApiKey,
 } from "./shared";
 
-function resolveMinimaxModel(txt2img: AITxt2ImgConfig): string {
+function resolveMinimaxLegacyModel(txt2img: AITxt2ImgConfig): string {
   const m = txt2img.cloudModel.trim();
   return m || TXT2IMG_DEFAULT_CLOUD_MODEL.minimax_images;
+}
+
+function resolveMinimaxH3Model(txt2img: AITxt2ImgConfig): string {
+  const m = txt2img.cloudModel.trim();
+  return m || TXT2IMG_DEFAULT_CLOUD_MODEL.minimax_h3_images;
 }
 
 function parseMiniMaxBaseResp(body: Record<string, unknown>): void {
@@ -121,6 +128,7 @@ async function fetchH3Image(
   return { ok: false, error: message };
 }
 
+/** MiniMax 旧版 Image：`POST {baseUrl}/image_generation`（默认 image-01） */
 export async function fetchMinimaxImagesBuffer(
   txt2img: AITxt2ImgConfig,
   prompt: string,
@@ -129,16 +137,8 @@ export async function fetchMinimaxImagesBuffer(
   const keyR = requireTxt2ImgApiKey(txt2img.apiKey, "MiniMax");
   if (!keyR.ok) return keyR;
 
-  const model = resolveMinimaxModel(txt2img);
-  const base = resolveMinimaxImageApiBase(txt2img.apiBaseUrl, model);
-  if (isMinimaxH3ImageModel(model)) {
-    const size = resolveTxt2ImgSize("minimax_images", txt2img.width, txt2img.height);
-    try {
-      return await fetchH3Image(base, keyR.key, model, prompt, size, signal);
-    } catch (e) {
-      return { ok: false, error: errorFromTxt2ImgCatch(e) };
-    }
-  }
+  const model = resolveMinimaxLegacyModel(txt2img);
+  const base = resolveMinimaxImageApiBase(txt2img.apiBaseUrl);
   const aspectRatio = minimaxAspectRatio({
     width: txt2img.width,
     height: txt2img.height,
@@ -207,6 +207,29 @@ export async function fetchMinimaxImagesBuffer(
       ok: false,
       error: "MiniMax 文生图响应中无 image_base64 或 url",
     };
+  } catch (e) {
+    return { ok: false, error: errorFromTxt2ImgCatch(e) };
+  }
+}
+
+/** MiniMax H3 Images：`POST {baseUrl}/images/generations` */
+export async function fetchMinimaxH3ImagesBuffer(
+  txt2img: AITxt2ImgConfig,
+  prompt: string,
+  signal?: AbortSignal,
+): Promise<{ ok: true; buffer: Buffer } | { ok: false; error: string }> {
+  const keyR = requireTxt2ImgApiKey(txt2img.apiKey, "MiniMax Images");
+  if (!keyR.ok) return keyR;
+
+  const model = resolveMinimaxH3Model(txt2img);
+  const base = resolveMinimaxH3ImageApiBase(txt2img.apiBaseUrl);
+  const size = resolveTxt2ImgSize(
+    "minimax_h3_images",
+    txt2img.width,
+    txt2img.height,
+  );
+  try {
+    return await fetchH3Image(base, keyR.key, model, prompt, size, signal);
   } catch (e) {
     return { ok: false, error: errorFromTxt2ImgCatch(e) };
   }

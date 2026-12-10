@@ -1,5 +1,3 @@
-import { isMinimaxH3ImageModel } from "./txt2ImgCloudModelPresets";
-
 /** 阿里云百炼 / DashScope 平台统一品牌名（对话、语音朗读等） */
 export const DASHSCOPE_PLATFORM_LABEL = "阿里云通义（DashScope）";
 
@@ -207,22 +205,37 @@ export function agnesApiLikely(baseUrl: string): boolean {
 /** 接口地址是否为 MiniMax 官方 API */
 export function minimaxApiLikely(baseUrl: string): boolean {
   const u = normalizeChatPresetBaseUrl(baseUrl).toLowerCase();
-  return u.includes("minimaxi.com") || u.includes("minimax.io");
+  return (
+    u.includes("minimaxi.com") ||
+    u.includes("minimax.io") ||
+    u.includes("minimax.cn")
+  );
 }
 
 /**
- * MiniMax 文生图 / 测试连接用 Base URL（应含 `/v1`，与对话一致）。
+ * MiniMax 旧版文生图（image-01）/ 测试连接用 Base URL（应含 `/v1`，与对话一致）。
  * 兼容旧配置里仅填主机根（如 `https://api.minimaxi.com`）的情况。
  */
-export function resolveMinimaxImageApiBase(apiBaseUrl: string, model = ""): string {
+export function resolveMinimaxImageApiBase(apiBaseUrl: string): string {
   const custom = normalizeChatPresetBaseUrl(apiBaseUrl);
   const base = custom || MINIMAX_API_BASE_URL;
-  if (isMinimaxH3ImageModel(model)) {
-    if (base === MINIMAX_API_BASE_URL || base === "https://api.minimaxi.com") {
-      return "https://api.minimax.cn/v1";
-    }
-    if (base === "https://api.minimax.cn") return base + "/v1";
+  if (/^https?:\/\/[^/]+$/i.test(base) && minimaxApiLikely(base)) {
+    return `${base}/v1`;
   }
+  return base;
+}
+
+/**
+ * MiniMax H3 Images（`/images/generations`）Base URL。
+ * 国内默认网关：将旧 `minimaxi.com` 映射到 `api.minimax.cn`。
+ */
+export function resolveMinimaxH3ImageApiBase(apiBaseUrl: string): string {
+  const custom = normalizeChatPresetBaseUrl(apiBaseUrl);
+  const base = custom || MINIMAX_API_BASE_URL;
+  if (base === MINIMAX_API_BASE_URL || base === "https://api.minimaxi.com") {
+    return "https://api.minimax.cn/v1";
+  }
+  if (base === "https://api.minimax.cn") return `${base}/v1`;
   if (/^https?:\/\/[^/]+$/i.test(base) && minimaxApiLikely(base)) {
     return `${base}/v1`;
   }
@@ -306,6 +319,7 @@ export type Txt2ImgBackendPresetId =
   | "agnes_images"
   | "dashscope_wanx"
   | "minimax_images"
+  | "minimax_h3_images"
   | "stability"
   | "openai_compat_images";
 
@@ -350,6 +364,11 @@ export const TXT2IMG_BACKEND_PRESETS: readonly Txt2ImgBackendPreset[] = [
   {
     id: "minimax_images",
     label: MINIMAX_PLATFORM_LABEL,
+    baseUrl: MINIMAX_API_BASE_URL,
+  },
+  {
+    id: "minimax_h3_images",
+    label: "MiniMax Images",
     baseUrl: MINIMAX_API_BASE_URL,
   },
   {

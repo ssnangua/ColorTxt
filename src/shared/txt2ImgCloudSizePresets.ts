@@ -99,6 +99,8 @@ const CLOUD_SIZE_PRESETS: Record<
   agnes_images: AGNES_IMAGE_SIZE_PRESETS,
   dashscope_wanx: DASHSCOPE_WANX_SIZE_PRESETS,
   minimax_images: MINIMAX_IMAGE_SIZE_PRESETS,
+  /** H3 走真实 size 字段；档位与旧 MiniMax 展示档对齐 */
+  minimax_h3_images: MINIMAX_IMAGE_SIZE_PRESETS,
   stability: STABILITY_SIZE_PRESETS,
 };
 

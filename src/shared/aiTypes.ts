@@ -131,6 +131,8 @@ export type AITxt2ImgBackend =
   | "agnes_images"
   | "dashscope_wanx"
   | "minimax_images"
+  /** MiniMax H3：`/v1/images/generations`（与旧版 image-01 协议不同） */
+  | "minimax_h3_images"
   | "stability"
   | "openai_compat_images";
 
@@ -244,6 +246,14 @@ export function normalizeTxt2ImgConfig(raw: unknown): AITxt2ImgConfig {
   if (typeof o.cloudModel === "string") {
     const m = o.cloudModel.trim();
     d.cloudModel = m.length > 200 ? m.slice(0, 200) : m;
+  }
+  // 曾短暂把 H3 模型挂在旧 MiniMax 下：归一到独立服务商
+  if (
+    d.backend === "minimax_images" &&
+    (d.cloudModel === "MiniMax-H3-Image" ||
+      d.cloudModel === "MiniMax-H3-Image-Highspeed")
+  ) {
+    d.backend = "minimax_h3_images";
   }
   if (typeof o.cloudQuality === "string") {
     d.cloudQuality = normalizeTxt2ImgCloudQuality(o.cloudQuality);
