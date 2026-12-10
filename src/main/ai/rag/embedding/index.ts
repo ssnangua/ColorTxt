@@ -44,41 +44,12 @@ function parseEmbeddingVectors(json: {
   return out;
 }
 
-function normalizeEmbeddingModelId(id: string): string {
-  return id.trim().toLowerCase();
-}
-
-/** 响应 model 与请求 model 是否指向同一模型（兼容 provider/ 前缀差异） */
-function embeddingModelIdsMatch(requested: string, returned: string): boolean {
-  const a = normalizeEmbeddingModelId(requested);
-  const b = normalizeEmbeddingModelId(returned);
-  if (!a || !b) return true;
-  if (a === b) return true;
-  const aTail = a.split("/").pop() ?? a;
-  const bTail = b.split("/").pop() ?? b;
-  return aTail === bTail;
-}
-
 function vectorsNearlyEqual(a: number[], b: number[]): boolean {
   if (a.length !== b.length || a.length === 0) return false;
   for (let i = 0; i < a.length; i++) {
     if (Math.abs(a[i]! - b[i]!) > 1e-5) return false;
   }
   return true;
-}
-
-function assertEmbeddingResponseModel(
-  requestedModel: string,
-  responseModel: string | undefined,
-): void {
-  const req = requestedModel.trim();
-  const ret = responseModel?.trim() ?? "";
-  if (!req || !ret) return;
-  if (!embeddingModelIdsMatch(req, ret)) {
-    throw new Error(
-      `接口返回模型「${ret}」与请求的「${req}」不一致，可能不是嵌入模型或已被服务端替换`,
-    );
-  }
 }
 
 async function postEmbeddingOnce(
@@ -126,7 +97,8 @@ async function postEmbeddingOnce(
     throw new Error(json.error.message);
   }
 
-  assertEmbeddingResponseModel(endpoint.remoteModel, json.model);
+  // 不校验响应 `model` 与请求是否同名：自建网关常做别名映射并回写上游真实 id
+  //（见 #120）。是否为嵌入模型由向量解析与探测（多输入向量须可区分）保证。
 
   const out = parseEmbeddingVectors(json);
   if (out.length === 0) {
