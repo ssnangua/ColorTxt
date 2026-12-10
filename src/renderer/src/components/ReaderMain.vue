@@ -4025,18 +4025,6 @@ function cancelPageTurnStickyAlign() {
   pageTurnStickyAlignRaf = null;
 }
 
-/** 完整可见 view line 转成的模型位置；软换行边界列会映射到下一视觉行，故退一列。 */
-function lastCompletelyVisibleModelPosition(
-  e: monaco.editor.ICodeEditor,
-): monaco.IPosition | null {
-  const last = e.getVisibleRanges().at(-1);
-  if (!last) return null;
-  return {
-    lineNumber: last.endLineNumber,
-    column: Math.max(1, last.endColumn - 1),
-  };
-}
-
 function visualLineHeightPx(
   e: monaco.editor.ICodeEditor,
   position: monaco.IPosition,
@@ -4046,8 +4034,87 @@ function visualLineHeightPx(
   return h && Number.isFinite(h) && h > 0 ? h : fallback;
 }
 
-/** 粘性条下方第一条未被挡住的完整视觉行 */
-function firstCompletelyVisibleModelPositionBelowSticky(
+function hitModelPositionAtClient(
+  e: monaco.editor.ICodeEditor,
+  clientX: number,
+  clientY: number,
+): monaco.IPosition | null {
+  const hit = e.getTargetAtClientPoint(clientX, clientY)?.position;
+  if (!hit) return null;
+  return { lineNumber: hit.lineNumber, column: hit.column };
+}
+
+function isVisualLineFullyInViewport(
+  e: monaco.editor.ICodeEditor,
+  position: monaco.IPosition,
+  stickyHeight: number,
+  viewportHeight: number,
+): boolean {
+  const vis = e.getScrolledVisiblePosition(position);
+  if (!vis || !(vis.height > 0)) return false;
+  return (
+    vis.top + 0.5 >= stickyHeight &&
+    vis.top + vis.height <= viewportHeight + 0.5
+  );
+}
+
+/**
+ * 下一屏锚点：底行半可见 → 该行顶对齐；底行已完整 → 下一视觉行顶对齐。
+ */
+function nextPageAnchorModelPosition(
+  e: monaco.editor.ICodeEditor,
+): monaco.IPosition | null {
+  const dom = e.getDomNode();
+  if (!dom) return null;
+  const layout = e.getLayoutInfo();
+  const rect = dom.getBoundingClientRect();
+  const x = rect.left + layout.contentLeft + 4;
+  const viewportHeight = Math.max(1, layout.height);
+  const stickyHeight = getStickyChapterScrollHeight(e);
+  const lineHeight = Math.max(
+    1,
+    e.getOption(monaco.editor.EditorOption.lineHeight),
+  );
+
+  let bottomPos = hitModelPositionAtClient(
+    e,
+    x,
+    rect.top + viewportHeight - 2,
+  );
+  if (!bottomPos) {
+    const last = e.getVisibleRanges().at(-1);
+    if (!last) return null;
+    bottomPos = {
+      lineNumber: last.endLineNumber,
+      column: Math.max(1, last.endColumn - 1),
+    };
+  }
+
+  if (
+    !isVisualLineFullyInViewport(e, bottomPos, stickyHeight, viewportHeight)
+  ) {
+    return bottomPos;
+  }
+
+  // 底行完整：取下一视觉行（软换行可能同模型行）
+  const vis = e.getScrolledVisiblePosition(bottomPos);
+  const nextY = rect.top + (vis?.top ?? 0) + (vis?.height ?? lineHeight) + 1;
+  const nextPos = hitModelPositionAtClient(e, x, nextY);
+  if (
+    nextPos &&
+    (nextPos.lineNumber !== bottomPos.lineNumber ||
+      nextPos.column !== bottomPos.column)
+  ) {
+    return nextPos;
+  }
+  // 文档末：仍用底行（无法再前进时由步进条件拦住）
+  return bottomPos;
+}
+
+/**
+ * 上一屏锚点：顶行半可见 → 该行底对齐；顶行已完整 → 上一视觉行底对齐。
+ */
+function prevPageAnchorModelPosition(
   e: monaco.editor.ICodeEditor,
 ): monaco.IPosition | null {
   const stickyHeight = getStickyChapterScrollHeight(e);
@@ -4061,29 +4128,48 @@ function firstCompletelyVisibleModelPositionBelowSticky(
     1,
     e.getOption(monaco.editor.EditorOption.lineHeight),
   );
+
   let y = rect.top + stickyHeight + 1;
   const yMax = rect.top + viewportHeight - 2;
+  let firstPos: monaco.IPosition | null = null;
   while (y < yMax) {
-    const hit = e.getTargetAtClientPoint(x, y)?.position;
+    const hit = hitModelPositionAtClient(e, x, y);
     if (!hit) {
       y += lineHeight;
       continue;
     }
-    const pos = { lineNumber: hit.lineNumber, column: hit.column };
-    const vis = e.getScrolledVisiblePosition(pos);
+    const vis = e.getScrolledVisiblePosition(hit);
     if (!vis) {
       y += lineHeight;
       continue;
     }
-    if (vis.top + 0.5 < stickyHeight) {
+    if (vis.top + vis.height <= stickyHeight + 0.5) {
       const nextY = rect.top + vis.top + vis.height + 1;
       y = nextY > y ? nextY : y + lineHeight;
       continue;
     }
-    if (vis.top + vis.height > viewportHeight + 0.5) return null;
-    return pos;
+    firstPos = hit;
+    break;
   }
-  return null;
+  if (!firstPos) return null;
+
+  if (
+    !isVisualLineFullyInViewport(e, firstPos, stickyHeight, viewportHeight)
+  ) {
+    return firstPos;
+  }
+
+  const vis = e.getScrolledVisiblePosition(firstPos);
+  const prevY = rect.top + (vis?.top ?? stickyHeight) - 1;
+  const prevPos = hitModelPositionAtClient(e, x, prevY);
+  if (
+    prevPos &&
+    (prevPos.lineNumber !== firstPos.lineNumber ||
+      prevPos.column !== firstPos.column)
+  ) {
+    return prevPos;
+  }
+  return firstPos;
 }
 
 function setScrollTopClamped(
@@ -4110,7 +4196,7 @@ function alignLineBelowSticky(
   setScrollTopClamped(e, lineTop - stickyHeight, wantSmooth);
 }
 
-/** 把该视觉行完整落在视口底部（向上翻页的重叠行） */
+/** 把该视觉行底边对齐视口底（向上翻页的衔接行） */
 function alignLineToViewportBottom(
   e: monaco.editor.ICodeEditor,
   position: monaco.IPosition,
@@ -4183,22 +4269,22 @@ function scrollByPageStep(direction: -1 | 1) {
   const viewportHeight = Math.max(1, e.getLayoutInfo().height);
 
   if (direction > 0) {
-    const lastPos = lastCompletelyVisibleModelPosition(e);
-    if (lastPos) {
-      const lineTop = e.getTopForPosition(lastPos.lineNumber, lastPos.column);
+    const anchor = nextPageAnchorModelPosition(e);
+    if (anchor) {
+      const lineTop = e.getTopForPosition(anchor.lineNumber, anchor.column);
       const stickyHeight = predictStickyChapterScrollHeight(
         e,
         chaptersSnapshot,
-        lastPos.lineNumber,
+        anchor.lineNumber,
       );
       if (
         Number.isFinite(lineTop) &&
-        lineTop - e.getScrollTop() - stickyHeight >= lineHeight
+        lineTop - e.getScrollTop() - stickyHeight >= lineHeight * 0.5
       ) {
-        alignLineBelowSticky(e, lastPos, stickyHeight, true);
+        alignLineBelowSticky(e, anchor, stickyHeight, true);
         scheduleAfterPageTurnScrollSettled(e, () => {
           const desired =
-            e.getTopForPosition(lastPos.lineNumber, lastPos.column) -
+            e.getTopForPosition(anchor.lineNumber, anchor.column) -
             getStickyChapterScrollHeight(e);
           if (!Number.isFinite(desired)) return;
           if (Math.abs(desired - e.getScrollTop()) < 1) return;
@@ -4208,17 +4294,20 @@ function scrollByPageStep(direction: -1 | 1) {
       }
     }
   } else {
-    const firstPos = firstCompletelyVisibleModelPositionBelowSticky(e);
-    if (firstPos) {
-      const lineTop = e.getTopForPosition(firstPos.lineNumber, firstPos.column);
-      const h = visualLineHeightPx(e, firstPos, lineHeight);
+    const anchor = prevPageAnchorModelPosition(e);
+    if (anchor) {
+      const lineTop = e.getTopForPosition(anchor.lineNumber, anchor.column);
+      const h = visualLineHeightPx(e, anchor, lineHeight);
       const nextTop = lineTop + h - viewportHeight;
-      if (Number.isFinite(lineTop) && e.getScrollTop() - nextTop >= lineHeight) {
-        alignLineToViewportBottom(e, firstPos, h, true);
+      if (
+        Number.isFinite(lineTop) &&
+        e.getScrollTop() - nextTop >= lineHeight * 0.5
+      ) {
+        alignLineToViewportBottom(e, anchor, h, true);
         scheduleAfterPageTurnScrollSettled(e, () => {
-          const nh = visualLineHeightPx(e, firstPos, h);
+          const nh = visualLineHeightPx(e, anchor, h);
           const desired =
-            e.getTopForPosition(firstPos.lineNumber, firstPos.column) +
+            e.getTopForPosition(anchor.lineNumber, anchor.column) +
             nh -
             Math.max(1, e.getLayoutInfo().height);
           if (!Number.isFinite(desired)) return;
@@ -4230,19 +4319,17 @@ function scrollByPageStep(direction: -1 | 1) {
     }
   }
 
-  const lastPos = lastCompletelyVisibleModelPosition(e);
+  const anchorForSticky = nextPageAnchorModelPosition(e);
   const reserveSticky =
     direction > 0
       ? predictStickyChapterScrollHeight(
           e,
           chaptersSnapshot,
-          lastPos?.lineNumber ?? 1,
+          anchorForSticky?.lineNumber ?? 1,
         )
       : getStickyChapterScrollHeight(e);
-  const step = Math.max(
-    lineHeight,
-    viewportHeight - reserveSticky - lineHeight,
-  );
+  // 回退：整视口步进（不再减一行，避免又叠一条完整行）
+  const step = Math.max(lineHeight, viewportHeight - reserveSticky);
   scrollByDeltaY(direction * step);
 }
 

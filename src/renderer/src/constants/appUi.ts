@@ -264,7 +264,7 @@ export const defaultMonacoSmoothScrolling = true;
 /**
  * 只读时点击滚动条轨道的行为（编辑 / Diff 预览始终为跳转）。
  * - `disabled`：拦截轨道点击（仍可拖滑块）
- * - `page`：与空格 / PageUp·Down 同一套 `scrollByPageStep`（粘性条重叠完整行）
+ * - `page`：与空格 / PageUp·Down 同一套 `scrollByPageStep`（衔接视口边缘半行）
  * - `jump`：按点击位置比例跳转（Monaco 默认）
  */
 export type ScrollbarTrackBehavior = "disabled" | "page" | "jump";
