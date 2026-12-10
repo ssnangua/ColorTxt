@@ -157,8 +157,6 @@ const props = withDefaults(
     voiceReadSettings?: VoiceReadSettings;
     /** 编辑态章节面板是否显示「刷新章节」（仅手动刷新场景） */
     showEditChapterRefreshButton?: boolean;
-    /** Markdown：禁用章节正则规则（使用 # 标题） */
-    chapterRulesDisabled?: boolean;
     /** 设置已启用 WebDAV 时在活动栏显示同步入口 */
     webDavEnabled?: boolean;
     shortcutBindings?: ShortcutBindingMap;
@@ -201,7 +199,6 @@ const props = withDefaults(
     aiAssistantConfigSyncNonce: 0,
     voiceReadSettings: () => ({ ...defaultVoiceReadSettings }),
     showEditChapterRefreshButton: false,
-    chapterRulesDisabled: false,
     webDavEnabled: false,
   },
 );
@@ -255,7 +252,6 @@ const emit = defineEmits<{
   exportBookmarksJson: [];
   importBookmarksJson: [];
   persistUi: [];
-  openChapterRules: [];
   applyCategoryCatalog: [
     payload: {
       initial: CategoryEditorRow[];
@@ -733,17 +729,12 @@ function activityTabTitle(
     | "openSidebarChapters"
     | "openSidebarAiAssistant"
     | "openColorScheme"
-    | "openSettings"
-    | "openChapterRules",
+    | "openSettings",
 ): string {
   const accel = props.shortcutBindings?.[action];
   return accel ? titleWithShortcut(label, accel, isMacPlatform) : label;
 }
 
-const chapterRulesTitle = computed(() => {
-  if (props.chapterRulesDisabled) return "Markdown 文件使用 # 标题识别章节";
-  return activityTabTitle("章节匹配规则", "openChapterRules");
-});
 const filesTabTitle = computed(() =>
   activityTabTitle("文件", "openSidebarFiles"),
 );
@@ -1003,17 +994,6 @@ defineExpose({
             "
           >
             <span class="svg" v-html="icons.tree" />
-          </button>
-          <button
-            v-if="activeTab === 'chapters'"
-            type="button"
-            class="aiReaderSidebarHeaderIconBtn"
-            :disabled="chapterRulesDisabled"
-            :title="chapterRulesTitle"
-            :aria-label="chapterRulesTitle"
-            @click="!chapterRulesDisabled && emit('openChapterRules')"
-          >
-            <span class="svg" v-html="icons.regExp" />
           </button>
           <button
             v-if="

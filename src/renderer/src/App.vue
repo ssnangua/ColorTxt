@@ -3909,6 +3909,11 @@ useAppShellThemeWatch({
         @apply-text-convert-letter-edit="onApplyTextConvertLetterEdit"
         @apply-text-convert-digit-edit="onApplyTextConvertDigitEdit"
         @toggle-find="onToggleFind"
+        :chapter-rules-disabled="currentFileIsMarkdown"
+        @open-chapter-rules="
+          chapterRuleErrorText = '';
+          showChapterRulePanel = true;
+        "
         @open-text-replace="showReplaceRulePanel = true"
         @open-github="openGithubRepo"
         @check-for-updates="requestCheckForUpdates"
@@ -4019,11 +4024,6 @@ useAppShellThemeWatch({
           :chapter-min-char-count="chapterMinCharCount"
           :format-char-count="formatChapterCharCount"
           :show-edit-chapter-refresh-button="showEditChapterRefreshButton"
-          :chapter-rules-disabled="currentFileIsMarkdown"
-          @open-chapter-rules="
-            chapterRuleErrorText = '';
-            showChapterRulePanel = true;
-          "
           @pick-directory="pickTxtDirectory"
           @pick-files="pickTxtFilesIntoFileList"
           @import-dropped-paths="onImportDroppedPathsFromList"
