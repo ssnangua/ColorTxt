@@ -315,6 +315,7 @@ const emit = defineEmits<{
   ];
   clearInlineSearchHighlight: [];
   clearHighlights: [];
+  mergeSameColorHighlightGroups: [];
   exportBookHighlightsJson: [];
   importBookHighlightsJson: [];
   exportFavoriteHighlightsJson: [];
@@ -1303,6 +1304,7 @@ defineExpose({
         @split-highlight-term="emit('splitHighlightTerm', $event)"
         @clear-inline-search-highlight="emit('clearInlineSearchHighlight')"
         @clear-highlights="emit('clearHighlights')"
+        @merge-same-color-highlight-groups="emit('mergeSameColorHighlightGroups')"
         @export-book-highlights-json="emit('exportBookHighlightsJson')"
         @import-book-highlights-json="emit('importBookHighlightsJson')"
         @export-favorite-highlights-json="emit('exportFavoriteHighlightsJson')"

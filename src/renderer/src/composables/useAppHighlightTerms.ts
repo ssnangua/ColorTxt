@@ -21,6 +21,7 @@ import {
   highlightGroupsEqual,
   mergeHighlightGroupsInMap,
   mergeHighlightWordsByIndex,
+  mergeSameColorHighlightGroupsInMap,
   normalizeHighlightGroup,
   removeHighlightGroupFromMap,
   removeHighlightTermFromMap,
@@ -339,6 +340,35 @@ export function useAppHighlightTerms(deps: {
     persistScopeMap(scope, map);
   }
 
+  /** 侧栏「更多 → 合并相同颜色」：本书与收藏各自按色槽合并多组 */
+  function onMergeSameColorHighlightGroups() {
+    const nextGlobal = mergeSameColorHighlightGroupsInMap(
+      deps.highlightWordsByIndexGlobal.value,
+    );
+    const nextBook = mergeSameColorHighlightGroupsInMap(
+      currentFileHighlightWords.value,
+    );
+    const globalChanged =
+      nextGlobal !== deps.highlightWordsByIndexGlobal.value;
+    const bookChanged = nextBook !== currentFileHighlightWords.value;
+    if (!globalChanged && !bookChanged) return;
+    if (globalChanged) {
+      deps.highlightWordsByIndexGlobal.value = nextGlobal;
+      deps.persistSettings();
+    }
+    if (bookChanged) {
+      const path = deps.currentFile.value;
+      if (path) {
+        deps.fileMetaRecords.value = upsertFileMetaRecord(
+          deps.fileMetaRecords.value,
+          path,
+          () => ({ highlightWordsByIndex: nextBook }),
+        );
+        deps.persistFileMeta();
+      }
+    }
+  }
+
   /**
    * 拖放合并：颜色与 scope 以 target 为准。
    * `source.storedTerms` 可为整组或单个词。
@@ -629,6 +659,7 @@ export function useAppHighlightTerms(deps: {
     onUnfavoriteHighlightTerm,
     onCommitHighlightGroup,
     onMergeHighlightGroups,
+    onMergeSameColorHighlightGroups,
     onSplitHighlightTerm,
     clearCurrentFileHighlightTerms,
     onExportBookHighlightsJson,

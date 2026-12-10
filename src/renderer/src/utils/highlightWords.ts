@@ -244,6 +244,46 @@ export function mergeHighlightGroupsInMap(
 }
 
 /**
+ * 将同一色槽下的多组词合并为一组（去重，保留首次出现顺序）。
+ * 无「同色多组」时返回原 map。
+ */
+export function mergeSameColorHighlightGroupsInMap(
+  map: HighlightWordsByIndex | undefined,
+): HighlightWordsByIndex | undefined {
+  if (!map) return map;
+  let changed = false;
+  const out: HighlightWordsByIndex = {};
+  for (const [key, groups] of Object.entries(map)) {
+    const nonEmpty = groups.filter((g) => g.length > 0);
+    if (nonEmpty.length === 0) continue;
+    if (nonEmpty.length === 1) {
+      out[key] = [[...nonEmpty[0]!]];
+      continue;
+    }
+    changed = true;
+    const merged = normalizeHighlightGroup(nonEmpty.flat());
+    if (merged) out[key] = [merged];
+  }
+  if (!changed) return map;
+  return Object.keys(out).length > 0 ? out : undefined;
+}
+
+/** 侧栏是否存在同色多条（按 scope+colorIndex 计） */
+export function highlightListHasSameColorGroups(
+  terms: readonly HighlightListTerm[],
+): boolean {
+  const counts = new Map<string, number>();
+  for (const t of terms) {
+    const k = `${t.scope}:${t.colorIndex}`;
+    counts.set(k, (counts.get(k) ?? 0) + 1);
+  }
+  for (const n of counts.values()) {
+    if (n > 1) return true;
+  }
+  return false;
+}
+
+/**
  * 从多词组中拆出一个词为独立单词汇组（同色）。
  * 单词汇组无法拆分，原样返回。
  */

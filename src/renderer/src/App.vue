@@ -2292,6 +2292,7 @@ const {
   onUnfavoriteHighlightTerm,
   onCommitHighlightGroup,
   onMergeHighlightGroups,
+  onMergeSameColorHighlightGroups,
   onSplitHighlightTerm,
   clearCurrentFileHighlightTerms,
   onExportBookHighlightsJson,
@@ -4050,6 +4051,7 @@ useAppShellThemeWatch({
           @unfavorite-highlight-term="onUnfavoriteHighlightTerm"
           @commit-highlight-group="onCommitHighlightGroup"
           @merge-highlight-groups="onMergeHighlightGroups"
+          @merge-same-color-highlight-groups="onMergeSameColorHighlightGroups"
           @split-highlight-term="onSplitHighlightTerm"
           @clear-highlights="clearCurrentFileHighlightTerms"
           @export-book-highlights-json="onExportBookHighlightsJson"

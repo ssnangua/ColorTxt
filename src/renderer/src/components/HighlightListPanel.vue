@@ -4,6 +4,7 @@ import { icons } from "../icons";
 import {
   buildHighlightFindQuery,
   highlightGroupListKeyBase,
+  highlightListHasSameColorGroups,
   type HighlightListTerm,
 } from "../utils/highlightWords";
 import { useAnchoredAppShellMenu } from "../composables/useAnchoredAppShellMenu";
@@ -93,6 +94,7 @@ const emit = defineEmits<{
   ];
   clearInlineSearchHighlight: [];
   clearHighlights: [];
+  mergeSameColorHighlightGroups: [];
   exportBookHighlightsJson: [];
   importBookHighlightsJson: [];
   exportFavoriteHighlightsJson: [];
@@ -309,11 +311,16 @@ function onEditCommit(payload: HighlightTermEditCommit) {
 
 function onMoreSelect(action: string) {
   closeMoreMenu();
-  if (action === "exportBook") emit("exportBookHighlightsJson");
+  if (action === "mergeSameColor") emit("mergeSameColorHighlightGroups");
+  else if (action === "exportBook") emit("exportBookHighlightsJson");
   else if (action === "importBook") emit("importBookHighlightsJson");
   else if (action === "exportFavorite") emit("exportFavoriteHighlightsJson");
   else if (action === "importFavorite") emit("importFavoriteHighlightsJson");
 }
+
+const canMergeSameColor = computed(() =>
+  highlightListHasSameColorGroups(props.highlightTerms),
+);
 
 const bookTermCount = computed(
   () => props.highlightTerms.filter((t) => t.scope === "book").length,
@@ -958,6 +965,17 @@ function onItemDrop(item: HighlightListRow, ev: DragEvent) {
       :on-panel-mount="bindMorePanel"
       aria-label="高亮词更多"
     >
+      <button
+        type="button"
+        class="appShellMenuItem"
+        role="menuitem"
+        :disabled="!canMergeSameColor"
+        @click="onMoreSelect('mergeSameColor')"
+      >
+        <span class="appShellMenuIconSlot" aria-hidden="true" />
+        <span class="appShellMenuLabel">合并相同颜色</span>
+      </button>
+      <div class="appShellMenuDivider" role="separator" />
       <button
         type="button"
         class="appShellMenuItem"
