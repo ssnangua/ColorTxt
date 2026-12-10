@@ -55,7 +55,7 @@
     "d3-cloud": "^1.2.7",
     "d3-scale": "^4.0.2",
     "electron": "35.4.0",
-    "electron-builder": "^26.0.12",
+    "electron-builder": "^26.18.0",
     "electron-vite": "^3.0.0",
     "heic-convert": "^2.1.0",
     "https-proxy-agent": "^7.0.6",
