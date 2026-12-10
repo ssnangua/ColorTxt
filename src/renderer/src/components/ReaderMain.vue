@@ -468,9 +468,27 @@ let pageTurnStickyAlignGen = 0;
 
 /** 上次已写入的章节标题行内装饰对应的「章节行号序列」键；相同时可跳过 `collection.set`（仅着色，不含留白） */
 let lastChapterTitleDecorationsLineKey = "";
+/** 粘性大纲快照键；编辑态输入章节未变时跳过 notify / 关开 sticky，避免标题闪烁 */
+let lastStickyOutlineKey = "";
 
 function chapterLineNumbersKey(lineNumbers: readonly number[]): string {
   return lineNumbers.join("\0");
+}
+
+function chapterStickyOutlineKey(
+  chapters: ReadonlyArray<{
+    lineNumber: number;
+    title: string;
+    headingLevel?: number;
+    tocOrder?: number;
+  }>,
+): string {
+  return chapters
+    .map(
+      (c) =>
+        `${c.lineNumber}\t${c.headingLevel ?? 0}\t${c.tocOrder ?? ""}\t${c.title}`,
+    )
+    .join("\n");
 }
 
 const languageId = "txtr-text";
@@ -1823,6 +1841,7 @@ async function setFullText(
     }
     /** `setValue` 整文替换会使行内装饰失效；须使下次 `setChapters` 强制重建（仅切换行首缩进时行号不变） */
     lastChapterTitleDecorationsLineKey = "";
+    lastStickyOutlineKey = "";
     if (heavy) {
       const langId = m.getLanguageId();
       const nextModel = monaco.editor.createModel(
@@ -1952,6 +1971,7 @@ function clear(opts?: ReaderClearOptions) {
   imageLightboxSrc.value = "";
   streamCarriageReturnPending = false;
   lastChapterTitleDecorationsLineKey = "";
+  lastStickyOutlineKey = "";
   chaptersSnapshot = [];
 
   const e = editor.value;
@@ -2094,14 +2114,22 @@ function setChapters(chapters: ChapterStickyLine[]) {
   const lineKey = chapterLineNumbersKey(
     sortedChapters.map((c) => c.lineNumber),
   );
+  const outlineKey = chapterStickyOutlineKey(sortedChapters);
+  const outlineChanged = outlineKey !== lastStickyOutlineKey;
+  lastStickyOutlineKey = outlineKey;
+
   /** 编辑态不加章节标题行内样式（scale/着色），避免改标题前后正文时 Monaco 渲染异常 */
   if (props.readerEditMode) {
     collection.clear();
     lastChapterTitleDecorationsLineKey = "";
+    if (!outlineChanged) {
+      // 输入未改章节结构：勿关开 stickyScroll（会闪）
+      return;
+    }
     syncChapterMinimapSectionHeaderDecorations();
     notifyChapterStickyFoldingRanges?.();
     syncStickyScrollToStreamState();
-    scheduleStickyChapterScrollRefresh();
+    // 编辑态无标题行内装饰，大纲 onDidChange 即可更新粘性条，不必 remount
     return;
   }
   syncChapterMinimapSectionHeaderDecorations();

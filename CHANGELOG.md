@@ -3,6 +3,7 @@
 改进：
 
 - 上一屏 / 下一屏：边缘半行衔接；若边缘行已显示完整，则从下一行 / 上一行起算（不再重叠完整行）
+- 编辑输入时，章节结构未变则不再刷新粘性标题（避免闪烁）
 - 「设置 → 代理」对主进程出网统一生效（AI、语音朗读、WebDAV、词典、书源等）；本机地址仍直连 [#129](https://github.com/ssnangua/ColorTxt/issues/129)
 - 文本编码：底栏展示与保存保留 **GB2312 / GBK / GB18030**（解码仍可用超集）；启发式中文 ANSI 显示为 GBK；菜单「保存为 ANSI (GBK)」（写出 GB18030）
 - 新增公开 [隐私政策](./PRIVACY.md)（本地优先、按需出网说明），供 WinGet 等分发使用 [#128](https://github.com/ssnangua/ColorTxt/issues/128)
