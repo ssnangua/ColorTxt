@@ -49,7 +49,7 @@
 | 智谱 GLM | 智谱 GLM | `https://open.bigmodel.cn/api/paas/v4` | 已适配（`thinking` 开关） | 需要 |
 | Moonshot（Kimi） | Moonshot（Kimi） | `https://api.moonshot.cn/v1` | 已适配（`enable_thinking`） | 需要 |
 | 硅基流动 | 硅基流动 | `https://api.siliconflow.cn/v1` | 已适配（开启时 `enable_thinking`） | 需要 |
-| Agnes AI | Agnes AI | `https://apihub.agnes-ai.com/v1` | 已适配（`chat_template_kwargs.enable_thinking`） | 需要 |
+| Agnes AI | Agnes AI | `https://apihub.agnes-ai.com/v1`（聚焦接口地址可改国际备用 `apihub.agnes-ai.cn` / 中国服务 `api.agnes-ai.cn`） | 已适配（`chat_template_kwargs.enable_thinking`） | 需要 |
 | MiniMax | MiniMax | `https://api.minimaxi.com/v1` | 已适配（`thinking` + `reasoning_split`） | 需要 |
 | 小米 MiMo | 小米 MiMo | `https://api.xiaomimimo.com/v1` | 已适配（`thinking.type` enabled/disabled） | 需要（**`api-key`** 头，见 **`applyOpenAiCompatAuthHeaders`**） |
 | OpenAI | OpenAI | `https://api.openai.com/v1` | 未单独适配（仅温度） | 需要 |

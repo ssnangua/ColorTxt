@@ -32,7 +32,16 @@ function clearSuccessTimer() {
   }
 }
 
+/**
+ * 点击按钮会把 phase 设为 loading。聚焦输入框的静默拉取只抬 busy，
+ * phase 可能仍停在 fail；这段时间要按拉取中显示，避免失败的「×」跟着转。
+ */
+const visualLoading = computed(
+  () => phase.value === "loading" || props.busy === true,
+);
+
 const iconHtml = computed(() => {
+  if (visualLoading.value) return icons.refresh;
   switch (phase.value) {
     case "success":
       return icons.success;
@@ -43,13 +52,9 @@ const iconHtml = computed(() => {
   }
 });
 
-const disabled = computed(
-  () => phase.value === "loading" || props.busy === true,
-);
+const disabled = visualLoading;
 
-const iconSpinning = computed(
-  () => phase.value === "loading" || props.busy === true,
-);
+const iconSpinning = visualLoading;
 
 function finish(result: AppPullFlashDoneArg) {
   if (result === "abort") {
@@ -102,8 +107,8 @@ defineExpose({
     type="button"
     class="btn appPullFlashBtn"
     :class="{
-      success: phase === 'success',
-      danger: phase === 'fail',
+      success: phase === 'success' && !visualLoading,
+      danger: phase === 'fail' && !visualLoading,
     }"
     :disabled="disabled"
     :aria-label="ariaLabel ?? label"

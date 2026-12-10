@@ -14,6 +14,7 @@ import {
   EDGE_TTS_TRUSTED_CLIENT_TOKEN,
   generateSecMsGec,
 } from "./voiceReadEdgeTtsDrm";
+import { getAppProxyNetAgent } from "./bookSource/engine/httpProxy";
 
 const EDGE_SPEECH_URL =
   "wss://speech.platform.bing.com/consumer/speech/synthesize/readaloud/edge/v1";
@@ -246,7 +247,11 @@ async function synthesizeEdgeTtsMp3Once(
     let settled = false;
     let lastResponseBody = "";
 
-    const ws = new WebSocket(url, { headers });
+    const proxyAgent = getAppProxyNetAgent();
+    const ws = new WebSocket(url, {
+      headers,
+      ...(proxyAgent ? { agent: proxyAgent } : {}),
+    });
 
     const timeout = setTimeout(() => {
       if (!settled) {

@@ -1,4 +1,12 @@
-import { Agent, ProxyAgent, type Dispatcher } from "undici";
+import type { Agent as NodeHttpAgent } from "node:http";
+import {
+  Agent,
+  Dispatcher,
+  ProxyAgent,
+  fetch as undiciFetch,
+  setGlobalDispatcher,
+} from "undici";
+import { HttpsProxyAgent } from "https-proxy-agent";
 import {
   SocksProxyAgent,
   type SocksProxyAgentOptions,
@@ -48,13 +56,122 @@ export function parseLegadoProxy(raw: string): ParsedProxy | null {
 }
 
 const dispatcherCache = new Map<string, Dispatcher>();
+const netAgentCache = new Map<string, NodeHttpAgent>();
 
-/** 找书设置里的全局默认代理（书源 header / opts.proxy 优先） */
+/** 设置里的应用默认代理（书源 header / opts.proxy 仍可覆盖书源请求） */
 let defaultBookSourceProxy: string | undefined;
+
+/** 未启用代理时的全局 undici Agent（校验证书，供 AI / WebDAV 等） */
+let secureDefaultAgent: Agent | undefined;
+
+function getSecureDefaultAgent(): Agent {
+  if (!secureDefaultAgent) secureDefaultAgent = new Agent();
+  return secureDefaultAgent;
+}
+
+function hostnameFromOrigin(origin: string | URL | undefined): string {
+  if (origin == null) return "";
+  try {
+    const u = typeof origin === "string" ? new URL(origin) : origin;
+    return u.hostname;
+  } catch {
+    return "";
+  }
+}
+
+function isLoopbackHostname(host: string): boolean {
+  const h = host.trim().toLowerCase().replace(/^\[|\]$/g, "");
+  return (
+    h === "localhost" ||
+    h === "127.0.0.1" ||
+    h === "::1" ||
+    h === "0:0:0:0:0:0:0:1"
+  );
+}
+
+/**
+ * 代理启用时：非本机走 proxy，本机回环直连（本地 LM Studio / A1111 / Ollama 等）。
+ * 不关闭/销毁底层 proxy（可能与书源 dispatcher 缓存共用）。
+ */
+class LoopbackBypassDispatcher extends Dispatcher {
+  readonly #proxy: Dispatcher;
+  readonly #direct: Agent;
+
+  constructor(proxy: Dispatcher) {
+    super();
+    this.#proxy = proxy;
+    this.#direct = new Agent();
+  }
+
+  dispatch(
+    options: Dispatcher.DispatchOptions,
+    handler: Dispatcher.DispatchHandlers,
+  ): boolean {
+    if (isLoopbackHostname(hostnameFromOrigin(options.origin))) {
+      return this.#direct.dispatch(options, handler);
+    }
+    return this.#proxy.dispatch(options, handler);
+  }
+
+  close(): Promise<void>;
+  close(callback: () => void): void;
+  close(callback?: () => void): Promise<void> | void {
+    if (callback) {
+      void this.#direct.close().then(callback, callback);
+      return;
+    }
+    return this.#direct.close();
+  }
+
+  destroy(): Promise<void>;
+  destroy(err: Error | null): Promise<void>;
+  destroy(callback: () => void): void;
+  destroy(err: Error | null, callback: () => void): void;
+  destroy(
+    err?: Error | null | (() => void),
+    callback?: () => void,
+  ): Promise<void> | void {
+    if (typeof err === "function") {
+      void this.#direct.destroy().then(err, err);
+      return;
+    }
+    if (callback) {
+      void this.#direct.destroy(err ?? null).then(callback, callback);
+      return;
+    }
+    return this.#direct.destroy(err ?? null);
+  }
+}
+
+/**
+ * Node / Electron 内置 `fetch` 与 npm `undici` 不是同一实例；
+ * 仅 `setGlobalDispatcher` 不会让裸 `fetch` 走代理。挂上同一套 undici `fetch`。
+ */
+let undiciGlobalFetchInstalled = false;
+
+function ensureUndiciGlobalFetch(): void {
+  if (undiciGlobalFetchInstalled) return;
+  undiciGlobalFetchInstalled = true;
+  globalThis.fetch = undiciFetch as unknown as typeof globalThis.fetch;
+}
+
+function syncAppNetworkGlobalDispatcher(): void {
+  ensureUndiciGlobalFetch();
+  const proxy = defaultBookSourceProxy;
+  if (proxy) {
+    const d = getProxyDispatcher(proxy);
+    if (d) {
+      setGlobalDispatcher(new LoopbackBypassDispatcher(d));
+      return;
+    }
+  }
+  setGlobalDispatcher(getSecureDefaultAgent());
+}
 
 export function setDefaultBookSourceProxy(proxy?: string | null): void {
   const text = String(proxy ?? "").trim();
   defaultBookSourceProxy = text && parseLegadoProxy(text) ? text : undefined;
+  syncAppNetworkGlobalDispatcher();
 }
 
 export function getDefaultBookSourceProxy(): string | undefined {
@@ -88,6 +205,25 @@ export function getBookSourceDispatcher(proxy?: string | null): Dispatcher {
     getProxyDispatcher(defaultBookSourceProxy) ??
     getInsecureTlsAgent()
   );
+}
+
+/**
+ * 供 `ws` 等需要 Node `http.Agent` 的出网（如 Edge TTS）。
+ * 未启用代理时返回 `undefined`（直连）。
+ */
+export function getAppProxyNetAgent(): NodeHttpAgent | undefined {
+  const proxy = defaultBookSourceProxy;
+  if (!proxy) return undefined;
+  const parsed = parseLegadoProxy(proxy);
+  if (!parsed) return undefined;
+  const cached = netAgentCache.get(parsed.uri);
+  if (cached) return cached;
+  const agent =
+    parsed.type === "http"
+      ? (new HttpsProxyAgent(parsed.uri) as unknown as NodeHttpAgent)
+      : (new SocksProxyAgent(parsed.uri) as unknown as NodeHttpAgent);
+  netAgentCache.set(parsed.uri, agent);
+  return agent;
 }
 
 /** 从请求头中提取 proxy 并移除，对齐 Legado AnalyzeUrl headerMap */

@@ -11,6 +11,8 @@ import {
   type AIConfig,
 } from "@shared/aiTypes";
 import {
+  AGNES_API_BASE_URL_SUGGESTIONS,
+  agnesApiLikely,
   CHAT_API_PROVIDER_CUSTOM_ID,
   CHAT_API_PROVIDER_PRESETS,
   findChatProviderPresetByBaseUrl,
@@ -89,6 +91,17 @@ const chatProviderDisplayLabel = computed(() => {
   const id = chatProviderPresetId.value;
   if (!id) return "";
   return CHAT_API_PROVIDER_PRESETS.find((p) => p.id === id)?.label ?? "";
+});
+
+/** Agnes：聚焦接口地址时给出国际主 / 备用 / 中国站建议 */
+const chatBaseUrlSuggestionItems = computed(() => {
+  if (
+    chatProviderPresetId.value === "agnes" ||
+    agnesApiLikely(modelValue.value.chat.baseUrl)
+  ) {
+    return AGNES_API_BASE_URL_SUGGESTIONS;
+  }
+  return [];
 });
 
 function onChatProviderPresetSelect(id: string) {
@@ -412,6 +425,7 @@ defineExpose({
             <ApiEndpointInput
               v-model="modelValue.chat.baseUrl"
               :suggestions="[]"
+              :suggestion-items="chatBaseUrlSuggestionItems"
               input-class="aiRowStretchInput"
               aria-label="对话模型接口地址"
             />

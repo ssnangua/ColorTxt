@@ -11,13 +11,28 @@ export const DASHSCOPE_API_KEY_CONSOLE_URL =
 /** Agnes AI 平台显示名（对话、文生图） */
 export const AGNES_PLATFORM_LABEL = "Agnes AI";
 
-/** Agnes OpenAI 兼容 API Base URL */
+/** Agnes 国际服务主端点（选中服务商时的默认写入） */
 export const AGNES_API_BASE_URL = "https://apihub.agnes-ai.com/v1";
+
+/** Agnes 国际服务备用端点（主站网络不通时） */
+export const AGNES_API_BASE_URL_ALT = "https://apihub.agnes-ai.cn/v1";
+
+/** Agnes 中国服务端点（中国站平台 Key） */
+export const AGNES_API_BASE_URL_CN = "https://api.agnes-ai.cn/v1";
 
 /** Agnes 控制台 API 密钥页 */
 export const AGNES_API_KEY_CONSOLE_URL =
   "https://platform.agnes-ai.com/settings/apiKeys";
 
+/** 对话 / 文生图「接口地址」聚焦建议（国际主 / 备用 / 中国） */
+export const AGNES_API_BASE_URL_SUGGESTIONS: readonly {
+  id: string;
+  description: string;
+}[] = [
+  { id: AGNES_API_BASE_URL, description: "国际服务（主端点）" },
+  { id: AGNES_API_BASE_URL_ALT, description: "国际服务（备用）" },
+  { id: AGNES_API_BASE_URL_CN, description: "中国服务" },
+];
 /** MiniMax 平台统一品牌名（对话、文生图等；语音朗读 TTS 单独密钥） */
 export const MINIMAX_PLATFORM_LABEL = "MiniMax";
 
@@ -177,10 +192,14 @@ export function normalizeChatPresetBaseUrl(url: string): string {
   return url.trim().replace(/\/+$/, "");
 }
 
-/** 接口地址是否为 Agnes AI 网关 */
+/** 接口地址是否为 Agnes AI 网关（含国际主/备用与中国服务） */
 export function agnesApiLikely(baseUrl: string): boolean {
   const u = normalizeChatPresetBaseUrl(baseUrl).toLowerCase();
-  return u.includes("agnes-ai.com") || u.includes("apihub.agnes");
+  return (
+    u.includes("agnes-ai.com") ||
+    u.includes("agnes-ai.cn") ||
+    u.includes("apihub.agnes")
+  );
 }
 
 /** 接口地址是否为 MiniMax 官方 API */
@@ -228,9 +247,15 @@ export function findChatProviderPresetByBaseUrl(
 ): ChatApiProviderPreset | undefined {
   const n = normalizeChatPresetBaseUrl(baseUrl);
   if (!n) return undefined;
-  return CHAT_API_PROVIDER_KNOWN_PRESETS.find(
+  const exact = CHAT_API_PROVIDER_KNOWN_PRESETS.find(
     (p) => normalizeChatPresetBaseUrl(p.baseUrl) === n,
   );
+  if (exact) return exact;
+  // Agnes 多端点：备用 / 中国站地址仍归到 Agnes 预设，避免选建议后掉成「自定义」
+  if (agnesApiLikely(n)) {
+    return CHAT_API_PROVIDER_KNOWN_PRESETS.find((p) => p.id === "agnes");
+  }
+  return undefined;
 }
 
 export function isChatApiProviderCustomId(id: string): boolean {
