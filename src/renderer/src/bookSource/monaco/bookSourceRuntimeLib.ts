@@ -80,8 +80,10 @@ interface BookSourceJava {
   getWebViewUA(): string;
   getCookie(domain: string): string;
 
-  putLoginHeader(headerJson: string): void;
+  /** 登录请求头 JSON；也可传对象 / Map（引擎会序列化） */
+  putLoginHeader(header: string | object): void;
   getLoginHeader(): string;
+  removeLoginHeader(): void;
   setVariable(key: string, value: string): void;
   getVariable(key: string): string;
   startBrowser(url: string, title: string): void;
@@ -151,6 +153,9 @@ interface BookSourceSource {
   setVariable(value: unknown): void;
   putConcurrent(value: unknown): void;
   getLoginHeader(): string;
+  /** 对齐 Legado BaseSource：登录脚本常用 source.putLoginHeader */
+  putLoginHeader(header: string | object): void;
+  removeLoginHeader(): void;
 }
 
 interface BookSourceBook {

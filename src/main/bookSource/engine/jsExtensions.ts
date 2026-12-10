@@ -9,6 +9,7 @@ import {
   putCacheValue,
   putLoginHeader,
   removeCacheValue,
+  removeLoginHeader,
   setLoginInfo,
   setSourceVariable,
 } from "../store/bookSourceStore";
@@ -55,6 +56,7 @@ import { cacheFile, importScript, readTxtFile } from "./scriptImport";
 import { updateConcurrentRate } from "./concurrentRateLimiter";
 import { toNumChapter } from "./legadoStringUtils";
 import { coerceJavaString } from "./legadoJavaShims";
+import { parseLegadoLooseJsonObject } from "./legadoLooseJson";
 import { emitBookSourceToast } from "./bookSourceToast";
 
 /** 对齐 Legado JsEncodeUtils.digestHex / Hutool DigestUtil.digester */
@@ -322,6 +324,13 @@ export function createJsExtensionHost(
       const parts = Object.entries(loginInfo).map(([k, v]) => `${k}=${v}`);
       return parts.join("&");
     },
+    // 对齐 Legado BaseSource：登录脚本普遍写 source.putLoginHeader，而非 java.putLoginHeader
+    putLoginHeader: (header: unknown) => {
+      putLoginHeader(source.bookSourceUrl, coerceLoginHeaderPayload(header));
+    },
+    removeLoginHeader: () => {
+      removeLoginHeader(source.bookSourceUrl);
+    },
     variableComment: source.variableComment ?? "",
   };
 
@@ -528,10 +537,13 @@ export function createJsExtensionHost(
         host,
       }).catch(() => undefined);
     },
-    putLoginHeader: (headerJson: string) => {
-      putLoginHeader(source.bookSourceUrl, String(headerJson));
+    putLoginHeader: (header: unknown) => {
+      putLoginHeader(source.bookSourceUrl, coerceLoginHeaderPayload(header));
     },
     getLoginHeader: () => getLoginHeader(source.bookSourceUrl) ?? "",
+    removeLoginHeader: () => {
+      removeLoginHeader(source.bookSourceUrl);
+    },
     setVariable: (key: string, value: string) => {
       loginInfo[key] = value;
       setLoginInfo(source.bookSourceUrl, loginInfo);
@@ -597,28 +609,56 @@ export function createJsExtensionHost(
   return host;
 }
 
+function headerEntriesFromUnknown(
+  header: object,
+): Record<string, string> | undefined {
+  const out: Record<string, string> = {};
+  // 原生 Map（少数脚本 new Map）
+  if (header instanceof Map) {
+    for (const [k, v] of header.entries()) {
+      if (k == null || typeof k === "function") continue;
+      out[String(k)] = legadoJsonValueToString(v);
+    }
+    return Object.keys(out).length ? out : undefined;
+  }
+  for (const [k, v] of Object.entries(header as Record<string, unknown>)) {
+    // wrapLegadoMapLike 会带上 get 方法，勿当成请求头
+    if (typeof v === "function") continue;
+    if (k === "get" || k === "put" || k === "toString") continue;
+    out[k] = legadoJsonValueToString(v);
+  }
+  return Object.keys(out).length ? out : undefined;
+}
+
+/** `java.get/post/connect` 第二参：对象 / Map / JSON（含书源常用松散 JSON） */
 function parseHeaderArg(header?: unknown): Record<string, string> | undefined {
   if (header == null || header === "") return undefined;
   if (typeof header === "object" && !Array.isArray(header)) {
-    const obj = header as Record<string, unknown>;
-    const out: Record<string, string> = {};
-    for (const [k, v] of Object.entries(obj)) {
-      out[k] = legadoJsonValueToString(v);
-    }
-    return out;
+    return headerEntriesFromUnknown(header);
   }
   const text = String(header).trim();
   if (!text) return undefined;
+  // 书源 header 常用松散 JSON（单引号 / 无引号键）；勿直接 JSON.parse
+  const loose = parseLegadoLooseJsonObject(text);
+  if (loose) return headerEntriesFromUnknown(loose);
   try {
     const parsed = JSON.parse(text) as Record<string, unknown>;
-    const out: Record<string, string> = {};
-    for (const [k, v] of Object.entries(parsed)) {
-      out[k] = legadoJsonValueToString(v);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      return undefined;
     }
-    return out;
+    return headerEntriesFromUnknown(parsed);
   } catch {
     return undefined;
   }
+}
+
+/** putLoginHeader：字符串原样；对象 / Map 序列化为 JSON */
+function coerceLoginHeaderPayload(header: unknown): string {
+  if (header == null) return "";
+  if (typeof header === "string") return header;
+  const parsed = parseHeaderArg(header);
+  if (parsed) return JSON.stringify(parsed);
+  return String(header);
 }
 
 export function isHttpGetKey(arg: unknown, header?: unknown): boolean {

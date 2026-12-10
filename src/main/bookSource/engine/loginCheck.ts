@@ -23,7 +23,6 @@ import {
   getLoginHeader,
   getLoginInfo,
   getLoginSessionAck,
-  putLoginHeader,
   removeLoginHeader,
   setLoginInfo,
 } from "../store/bookSourceStore";
@@ -92,10 +91,14 @@ function buildLoginJava(
         throw e;
       }
     },
-    putLoginHeader: (headerJson: string) => {
-      putLoginHeader(source.bookSourceUrl, headerJson);
+    // 登录检查里也走 host.javaBindings 的同名方法；此处覆盖以带上 bookSourceUrl
+    putLoginHeader: (header: unknown) => {
+      host.javaBindings.putLoginHeader?.(header);
     },
     getLoginHeader: () => getLoginHeader(source.bookSourceUrl),
+    removeLoginHeader: () => {
+      host.javaBindings.removeLoginHeader?.();
+    },
   };
 }
 
