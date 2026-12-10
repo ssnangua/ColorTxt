@@ -54,6 +54,10 @@ const emit = defineEmits<{
   /** 应用成功后通知父级刷新抽屉立绘预览 */
   applied: [];
   previewPortrait: [url: string];
+  /** 开始生成时通知父级清掉抽屉错误提示条 */
+  generateStarted: [];
+  /** 生成失败时同步到抽屉橙色提示条（弹窗内 genError 易被截断） */
+  generateFailed: [message: string];
 }>();
 
 const txt2imgEnabled = ref(false);
@@ -68,6 +72,11 @@ const genPreviewUrl = ref<string | null>(null);
 const genTempReadableUrl = ref<string | null>(null);
 const genTmpAbsPath = ref<string | null>(null);
 const genApplying = ref(false);
+
+function reportGenFailure(message: string) {
+  genError.value = message;
+  emit("generateFailed", message);
+}
 
 /** 切换书籍等场景关闭立绘弹窗时不写入 meta（避免错书） */
 const genSuppressPersistOnClose = ref(false);
@@ -232,16 +241,17 @@ async function onPortraitTxt2ImgAbort() {
 
 async function onGenerateCommit() {
   genError.value = "";
+  emit("generateStarted");
   const displayName = genModalDisplayName.value;
   if (!displayName) {
-    genError.value = "缺少角色名";
+    reportGenFailure("缺少角色名");
     return;
   }
   generating.value = true;
   try {
     await refreshRuntimeFlags();
     if (!txt2imgEnabled.value) {
-      genError.value = "请先在设置中启用文生图。";
+      reportGenFailure("请先在设置中启用文生图。");
       return;
     }
     const tmpOut = await props.portraitTmpAbsForDisplayName(displayName);
@@ -253,7 +263,7 @@ async function onGenerateCommit() {
     });
     if (!res.ok) {
       if (res.error !== "已停止") {
-        genError.value = res.error || "生成失败";
+        reportGenFailure(res.error || "生成失败");
       }
       return;
     }
@@ -265,7 +275,7 @@ async function onGenerateCommit() {
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
     if (msg !== "已停止") {
-      genError.value = msg;
+      reportGenFailure(msg);
     }
   } finally {
     generating.value = false;

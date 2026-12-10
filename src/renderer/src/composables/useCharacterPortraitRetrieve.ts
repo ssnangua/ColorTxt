@@ -372,6 +372,8 @@ export function useCharacterPortraitRetrieve(opts: {
     portraitRetrieveActiveSid.value = retrieveSessionId;
     retrieveEverThisDrawer.value = true;
     extracting.value = true;
+    // 让上一轮错误条先卸掉再进 IPC，避免秒失败时看起来像「重新检索没清提示」
+    await nextTick();
 
     try {
       let hasIndex = await window.colorTxt.ai.indexHasBook(bookHash.value);

@@ -837,6 +837,7 @@ async function onDeleteSlide() {
 }
 
 async function openGenerateFromDrawer() {
+  retrieveNoticeBanner.value = "";
   await refreshTxt2ImgEnabled();
   await genModalRef.value?.openWithSeeds({
     styleZh:
@@ -845,6 +846,17 @@ async function openGenerateFromDrawer() {
     promptZh: draftPromptZh.value.trim(),
     negativeZh: draftNegativeZh.value.trim(),
   });
+}
+
+/** 立绘弹窗内再次点「生成」时清掉抽屉上一次检索/生成相关错误条 */
+function onPortraitGenStarted() {
+  retrieveNoticeBanner.value = "";
+}
+
+function onPortraitGenFailed(message: string) {
+  const m = message.trim();
+  if (!m || m === "已停止") return;
+  retrieveNoticeBanner.value = m;
 }
 
 function onSyncDraftPrompts(payload: {
@@ -1380,6 +1392,8 @@ defineExpose({
     @sync-draft-prompts="onSyncDraftPrompts"
     @applied="refreshDrawerPortraitPreview"
     @preview-portrait="emit('previewPortrait', $event)"
+    @generate-started="onPortraitGenStarted"
+    @generate-failed="onPortraitGenFailed"
   />
 </template>
 

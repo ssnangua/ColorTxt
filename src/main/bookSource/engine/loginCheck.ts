@@ -93,11 +93,15 @@ function buildLoginJava(
     },
     // 登录检查里也走 host.javaBindings 的同名方法；此处覆盖以带上 bookSourceUrl
     putLoginHeader: (header: unknown) => {
-      host.javaBindings.putLoginHeader?.(header);
+      (
+        host.javaBindings.putLoginHeader as
+          | ((header: unknown) => void)
+          | undefined
+      )?.(header);
     },
     getLoginHeader: () => getLoginHeader(source.bookSourceUrl),
     removeLoginHeader: () => {
-      host.javaBindings.removeLoginHeader?.();
+      (host.javaBindings.removeLoginHeader as (() => void) | undefined)?.();
     },
   };
 }
