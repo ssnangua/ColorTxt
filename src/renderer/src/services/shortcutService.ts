@@ -32,6 +32,7 @@ export type AppShortcutActions = {
   openSidebarAiAssistant: () => void | Promise<void>;
   toggleReaderEdit: () => void | Promise<void>;
   editSelectedText: () => void | Promise<void>;
+  showSelectionToolbar: () => void | Promise<void>;
   scrollDownLine: () => void | Promise<void>;
   scrollUpLine: () => void | Promise<void>;
   scrollPageUp: () => void | Promise<void>;
@@ -84,6 +85,7 @@ const ACTION_BY_ID: Record<string, ActionKey> = {
   openSidebarAiAssistant: "openSidebarAiAssistant",
   toggleReaderEdit: "toggleReaderEdit",
   editSelectedText: "editSelectedText",
+  showSelectionToolbar: "showSelectionToolbar",
   openChapterRules: "openChapterRules",
   toggleBookmark: "toggleBookmark",
   toggleSidebar: "toggleSidebar",
@@ -106,6 +108,8 @@ export const EDIT_MODE_MONACO_DEFERRED_ACTIONS: ReadonlySet<ActionKey> =
     "scrollPageUp",
     "scrollPageDown",
     "toggleFind",
+    /** 默认 Ctrl/Cmd+D：让给 Monaco「选中下一个相同词」，避免抢成书签 */
+    "toggleBookmark",
   ]);
 
 /** 语音朗读播放中：仍吞掉行滚/页滚/章节跳转/查找；空格与左右由朗读键接管 */

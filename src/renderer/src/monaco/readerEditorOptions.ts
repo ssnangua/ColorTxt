@@ -206,8 +206,9 @@ export function buildReaderEditorReadOnlyModeChromeOptions(): ReaderMonacoConfig
     contextmenu: false,
     links: true,
     /**
-     * 默认 `alt` 会把 Alt 占成多光标。只读下改为 `ctrlCmd`，
-     * 这样「先按住左键再按 Alt 拖」才是列选；先按 Alt 仍用于临时切点击模式。
+     * 默认 `alt` 会把 Alt 占成多光标。只读改为 `ctrlCmd`，把 Alt 留给临时切点击/可选：
+     * - 点击模式：先按 Alt 再拖：临时切到可选，并抹掉事件上的 `altKey` → 普通连续选区；
+     * - 可选模式：先按住左键再按 Alt 拖：不切模式，Alt 仍在事件上 → Monaco 列选。
      */
     multiCursorModifier: "ctrlCmd",
     padding: {
@@ -251,6 +252,12 @@ export function buildReaderEditorEditModeNativeChromeOptions(): ReaderMonacoConf
     wordWrap: "on",
     contextmenu: false,
     links: true,
+    /**
+     * 编辑态用 Monaco/VS Code 默认：Alt 多光标与列选。
+     * （只读为 `ctrlCmd`，把 Alt 留给临时切点击/可选。）
+     * 须显式写出，否则从只读切编辑时会残留 `ctrlCmd`。
+     */
+    multiCursorModifier: "alt",
     padding: { top: 0, bottom: 0 },
   } satisfies ReaderMonacoConfigurableOptions;
 }

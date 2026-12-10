@@ -145,6 +145,7 @@ export function useFindBookPanelShortcuts(deps: {
         openSidebarAiAssistant: () => {},
         toggleReaderEdit: () => {},
         editSelectedText: () => {},
+        showSelectionToolbar: () => {},
         scrollDownLine: () => {},
         scrollUpLine: () => {},
         scrollPageUp: () => {},

@@ -3778,6 +3778,9 @@ useAppWindowBindings({
   editSelectedText: () => {
     readerRef.value?.tryOpenPartialEditFromSelection?.();
   },
+  showSelectionToolbar: () => {
+    readerRef.value?.requestShowSelectionToolbar?.();
+  },
   scrollDownLine: () => readerRef.value?.scrollByLineStep?.(1),
   scrollUpLine: () => readerRef.value?.scrollByLineStep?.(-1),
   scrollPageUp: () => readerRef.value?.scrollByPageStep?.(-1),
@@ -4156,6 +4159,7 @@ useAppShellThemeWatch({
           :markdown-image-height-px="markdownImageHeightPx"
           :reader-click-mode-alt-held="clickModeAltHeld"
           :selection-toolbar-buttons="selectionToolbarButtons"
+          :shortcut-bindings="shortcutBindings"
           :dictionary-settings="dictionarySettings"
           :web-search-settings="webSearchSettings"
           :translation-settings="translationSettings"

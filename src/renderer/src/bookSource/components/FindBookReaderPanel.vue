@@ -2542,6 +2542,7 @@ const modalRef = ref<InstanceType<typeof AppModal> | null>(null);
             :markdown-image-height-px="markdownImageHeightPx"
             :reader-click-mode-alt-held="clickModeAltHeld"
             :selection-toolbar-buttons="selectionToolbarButtons"
+            :shortcut-bindings="shortcutBindings"
             :dictionary-settings="dictionarySettings"
             :web-search-settings="webSearchSettings"
             :translation-settings="translationSettings"

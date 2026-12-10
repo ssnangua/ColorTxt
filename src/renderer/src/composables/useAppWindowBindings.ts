@@ -147,6 +147,7 @@ export function useAppWindowBindings(deps: {
   revealFullscreenSidebar: () => void;
   toggleReaderEdit: () => void;
   editSelectedText: () => void;
+  showSelectionToolbar: () => void;
   scrollDownLine: () => void;
   scrollUpLine: () => void;
   scrollPageUp: () => void;
@@ -298,6 +299,7 @@ export function useAppWindowBindings(deps: {
           openSidebarAiAssistant: deps.openSidebarAiAssistant,
           toggleReaderEdit: deps.toggleReaderEdit,
           editSelectedText: deps.editSelectedText,
+          showSelectionToolbar: deps.showSelectionToolbar,
           scrollDownLine: deps.scrollDownLine,
           scrollUpLine: deps.scrollUpLine,
           scrollPageUp: deps.scrollPageUp,

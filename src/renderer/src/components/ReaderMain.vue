@@ -183,6 +183,9 @@ import {
   defaultSelectionToolbarButtons,
   type SelectionToolbarButtons,
 } from "../constants/selectionToolbar";
+import type { ShortcutBindingMap } from "../services/shortcutRegistry";
+import { acceleratorToDisplayText } from "../services/shortcutUtils";
+import type { ContextMenuItem } from "./AppContextMenu.vue";
 import { annotationMarkerCssRules } from "../reader/readerAnnotationDecor";
 import { floorReadingPercentFromScrollRatio } from "../utils/format";
 import { whenSystemFontFacesReady } from "../utils/systemFontCatalog";
@@ -286,10 +289,22 @@ const diffReviewContextMenuItems = computed(() => {
   ];
 });
 
-const editorEditContextMenuItems = computed(() => {
+const isMacPlatform = /mac|iphone|ipad|ipod/i.test(navigator.platform || "");
+
+function clipboardAccel(key: "X" | "C" | "V" | "A"): string {
+  const accel = isMacPlatform ? "Command" : "Control";
+  return acceleratorToDisplayText(`${accel}+${key}`, isMacPlatform);
+}
+
+function boundShortcutLabel(action: keyof ShortcutBindingMap): string {
+  const raw = props.shortcutBindings?.[action];
+  return raw ? acceleratorToDisplayText(raw, isMacPlatform) : "";
+}
+
+const editorEditContextMenuItems = computed((): ContextMenuItem[] => {
   const engines = props.webSearchSettings?.engines ?? [];
   const hasSelection = editorEditContextMenuHasSelection.value;
-  const webSearchItem = {
+  const webSearchItem: ContextMenuItem = {
     id: "web-search",
     label: "网络搜索",
     iconHtml: icons.browser,
@@ -308,23 +323,12 @@ const editorEditContextMenuItems = computed(() => {
       },
     ],
   };
-  const items: Array<{
-    id: string;
-    label?: string;
-    separator?: boolean;
-    disabled?: boolean;
-    iconHtml?: string;
-    children?: Array<{
-      id: string;
-      label?: string;
-      disabled?: boolean;
-      separator?: boolean;
-    }>;
-  }> = [];
+  const items: ContextMenuItem[] = [];
   if (!props.readerEditMode) {
     items.push({
       id: "copy",
       label: "复制",
+      shortcut: clipboardAccel("C"),
       disabled: !hasSelection,
     });
     items.push({ id: "sep-select-all", separator: true });
@@ -335,22 +339,34 @@ const editorEditContextMenuItems = computed(() => {
         disabled: !canSelectCurrentChapter(editorEditContextMenuAnchorLine.value),
       });
     }
-    items.push({ id: "selectAll", label: "全选" });
+    items.push({
+      id: "selectAll",
+      label: "全选",
+      shortcut: clipboardAccel("A"),
+    });
     items.push({ id: "sep-web-search", separator: true });
+    items.push({
+      id: "show-selection-toolbar",
+      label: "选区工具条",
+      shortcut: boundShortcutLabel("showSelectionToolbar"),
+      disabled: !hasSelection,
+    });
+    items.push({ id: "sep-after-selection-toolbar", separator: true });
     items.push(webSearchItem);
     items.push({ id: "sep-edit", separator: true });
     items.push({
       id: "edit-selection",
       label: "编辑选中文本",
       iconHtml: icons.edit,
+      shortcut: boundShortcutLabel("editSelectedText"),
       disabled: !hasSelection,
     });
     return items;
   }
   items.push(
-    { id: "cut", label: "剪切" },
-    { id: "copy", label: "复制" },
-    { id: "paste", label: "粘贴" },
+    { id: "cut", label: "剪切", shortcut: clipboardAccel("X") },
+    { id: "copy", label: "复制", shortcut: clipboardAccel("C") },
+    { id: "paste", label: "粘贴", shortcut: clipboardAccel("V") },
   );
   items.push({ id: "sep-select-all", separator: true });
   if (props.showSelectChapterMenuItem !== false) {
@@ -360,8 +376,19 @@ const editorEditContextMenuItems = computed(() => {
       disabled: !canSelectCurrentChapter(editorEditContextMenuAnchorLine.value),
     });
   }
-  items.push({ id: "selectAll", label: "全选" });
+  items.push({
+    id: "selectAll",
+    label: "全选",
+    shortcut: clipboardAccel("A"),
+  });
   items.push({ id: "sep-web-search", separator: true });
+  items.push({
+    id: "show-selection-toolbar",
+    label: "选区工具条",
+    shortcut: boundShortcutLabel("showSelectionToolbar"),
+    disabled: !hasSelection,
+  });
+  items.push({ id: "sep-after-selection-toolbar", separator: true });
   items.push(webSearchItem);
   if (
     props.aiFeaturesEnabled &&
@@ -619,6 +646,8 @@ const props = withDefaults(
     aiFeaturesEnabled?: boolean;
     /** 选区工具条可选按钮显示（设置 → 阅读 → 工具条） */
     selectionToolbarButtons?: SelectionToolbarButtons;
+    /** 窗口快捷键绑定（右键菜单显示加速键等） */
+    shortcutBindings?: ShortcutBindingMap | null;
     /** 词典设置（查词浮层） */
     dictionarySettings?: DictionarySettings;
     /** 网络搜索引擎（右键子菜单） */
@@ -661,6 +690,7 @@ const props = withDefaults(
     readingRulerTransitionEnabled: defaultReadingRulerTransitionEnabled,
     markdownImageHeightPx: defaultMarkdownImageHeightPx,
     selectionToolbarButtons: () => ({ ...defaultSelectionToolbarButtons }),
+    shortcutBindings: null,
     dictionarySettings: () => mergeDictionarySettings(undefined),
     webSearchSettings: () => mergeWebSearchSettings(undefined),
     translationSettings: () => mergeTranslationSettings(undefined),
@@ -716,7 +746,9 @@ const emit = defineEmits<{
   /** 仅布局变化（段间距 / 换行优化等）且视口锚点已恢复；供侧栏章节列表强制重居中 */
   layoutViewportRestored: [];
   addHighlightTerm: [payload: { text: string; colorIndex: number }];
-  removeHighlightTerm: [payload: { text: string }];
+  removeHighlightTerm: [
+    payload: { text: string; skipConfirm?: boolean },
+  ];
   upsertReaderAnnotation: [annotation: ReaderAnnotationRecord];
   removeReaderAnnotation: [id: string];
   updateLineationLastColor: [
@@ -3370,6 +3402,10 @@ function onEditorEditContextMenuSelect(id: string) {
     selectCurrentChapter();
     return;
   }
+  if (id === "show-selection-toolbar") {
+    readerAnn.requestShowSelectionToolbar();
+    return;
+  }
   if (!props.readerEditMode) {
     if (id === "edit-selection") {
       tryOpenPartialEditFromSelection();
@@ -3763,8 +3799,16 @@ function endClickModePointerGesture(commitClick: boolean) {
   setClickModeDraggingClass(false);
   if (g) releaseClickModePointerCapture(g);
   if (g?.dragged) scheduleReadingRulerFollowViewport();
-  if (!g || !commitClick || g.dragged || g.suppressPageOnRelease) return;
+  if (!g || !commitClick || g.dragged) return;
   if (!readerClickTurnPageActive.value) return;
+  if (g.suppressPageOnRelease) {
+    // 关掉右键菜单等弹层的当次点击不翻页；若仍有选区则清掉，
+    // 与「点阅读区关选区工具条并取消选区」一致（避免再点一次才清选区）。
+    if (hasNonEmptyEditorSelection()) {
+      clearEditorSelectionKeepCursor();
+    }
+    return;
+  }
   runClickModePointerAction(g.button === 2 ? -1 : 1);
 }
 
@@ -3978,7 +4022,6 @@ function applyReaderClickModeMouseStyle() {
   editor.value?.updateOptions({
     mouseStyle: click ? "default" : "text",
   });
-  if (click) closeEditorEditContextMenu();
 }
 
 function eventOverHorizontalInsetGutter(ev: MouseEvent | WheelEvent): boolean {
@@ -4684,6 +4727,7 @@ defineExpose({
   getSelectionRange,
   applyEditLineRangePatch,
   tryOpenPartialEditFromSelection,
+  requestShowSelectionToolbar: () => readerAnn.requestShowSelectionToolbar(),
   getSmartFormatPostProcessContext: smartFormatPostProcessContext,
   getSmartFormatReviewModifiedText,
   focusSmartFormatAppliedRange,
@@ -4984,6 +5028,25 @@ onMounted(() => {
           !isClickModeIgnoredTarget(ev.target, ev.clientX, ev.clientY)
         ) {
           beginClickModePointerGesture(ev);
+        }
+        return;
+      }
+      // 选区上中键唤出工具条（只读/编辑相同；拦住自动滚屏 / Linux 中键粘贴）
+      if (ev.button === 1) {
+        const inFind =
+          ev.target instanceof Element &&
+          Boolean(ev.target.closest(".find-widget"));
+        if (!inFind) {
+          const shown = readerAnn.requestShowSelectionToolbar({
+            requirePointInSelection: {
+              clientX: ev.clientX,
+              clientY: ev.clientY,
+            },
+          });
+          if (shown) {
+            ev.preventDefault();
+            ev.stopImmediatePropagation();
+          }
         }
         return;
       }
@@ -5472,7 +5535,7 @@ watch(smartFormatReviewActive, (active) => {
       :x="editorEditContextMenuX"
       :y="editorEditContextMenuY"
       :items="editorEditContextMenuItems"
-      :min-width="readerEditMode ? 200 : 168"
+      :min-width="readerEditMode ? 220 : 200"
       @close="closeEditorEditContextMenu"
       @select="onEditorEditContextMenuSelect"
     />

@@ -20,6 +20,8 @@ export type ContextMenuItem = {
   disabled?: boolean;
   /** 与 `icons.*` 一致，渲染在标签左侧 */
   iconHtml?: string;
+  /** 右侧快捷键提示（如 `Alt+A` / `Ctrl+C`） */
+  shortcut?: string;
   /** 子菜单项；有 children 时父项不触发 select */
   children?: readonly ContextMenuItem[];
 };
@@ -256,7 +258,12 @@ onBeforeUnmount(() => {
               aria-hidden="true"
               v-html="item.iconHtml"
             />
-            {{ item.label }}
+            <span class="appShellMenuLabel">{{ item.label }}</span>
+            <span
+              v-if="item.shortcut"
+              class="appShellMenuShortcut"
+              >{{ item.shortcut }}</span
+            >
             <span class="appShellMenuSubChevron" aria-hidden="true">›</span>
           </button>
           <div
@@ -306,7 +313,12 @@ onBeforeUnmount(() => {
             aria-hidden="true"
             v-html="item.iconHtml"
           />
-          {{ item.label }}
+          <span class="appShellMenuLabel">{{ item.label }}</span>
+          <span
+            v-if="item.shortcut"
+            class="appShellMenuShortcut"
+            >{{ item.shortcut }}</span
+          >
         </button>
       </template>
     </div>

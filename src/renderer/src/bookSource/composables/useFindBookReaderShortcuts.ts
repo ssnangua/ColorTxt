@@ -152,6 +152,9 @@ export function useFindBookReaderShortcuts(deps: {
         editSelectedText: () => {
           deps.readerRef.value?.tryOpenPartialEditFromSelection?.();
         },
+        showSelectionToolbar: () => {
+          deps.readerRef.value?.requestShowSelectionToolbar?.();
+        },
         scrollDownLine: () => {
           if (deps.tryAdvanceChapterOnScroll?.(1)) return;
           deps.readerRef.value?.scrollByLineStep?.(1);

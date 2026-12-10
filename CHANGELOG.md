@@ -3,11 +3,12 @@
 改进：
 
 - 上一屏 / 下一屏：边缘半行衔接；若边缘行已显示完整，则从下一行 / 上一行起算（不再重叠完整行）
+- 唤出选区工具条（只读/编辑）：选区上 **中键**、右键「选区工具条」、快捷键 **Alt+A**
 - 编辑输入时，章节结构未变则不再刷新粘性标题（避免闪烁）
-- 「设置 → 代理」对主进程出网统一生效（AI、语音朗读、WebDAV、词典、书源等）；本机地址仍直连 [#129](https://github.com/ssnangua/ColorTxt/issues/129)
-- 文本编码：底栏展示与保存保留 **GB2312 / GBK / GB18030**（解码仍可用超集）；启发式中文 ANSI 显示为 GBK；菜单「保存为 ANSI (GBK)」（写出 GB18030）
 - 「章节匹配规则」入口从顶栏移至侧栏「章节」面板标题右侧
 - 侧栏「高亮词 → 更多」支持 **合并相同颜色**（同色多组去重并为一组）
+- 文本编码：底栏展示与保存保留 **GB2312 / GBK / GB18030**（解码仍可用超集）；启发式中文 ANSI 显示为 GBK；菜单「保存为 ANSI (GBK)」（写出 GB18030）
+- 「设置 → 代理」对主进程出网统一生效（AI、语音朗读、WebDAV、词典、书源等）；本机地址仍直连 [#129](https://github.com/ssnangua/ColorTxt/issues/129)
 - 新增公开 [隐私政策](./PRIVACY.md)（本地优先、按需出网说明），供 WinGet 等分发使用 [#128](https://github.com/ssnangua/ColorTxt/issues/128)
 
 修复：
@@ -17,6 +18,8 @@
 - 找书「边界滚动切章」关闭后重启被重置为开启：读盘白名单漏了该字段 [#117](https://github.com/ssnangua/ColorTxt/issues/117)
 - TXT **UTF-16** 保存丢失 BOM：重开误判为 UTF-8 乱码；写出补 BOM，并增强无 BOM 探测 [#115](https://github.com/ssnangua/ColorTxt/issues/115)
 - 书源登录：`source.putLoginHeader` / `removeLoginHeader`；`java.get/post/connect` 第二参请求头支持对象、Map 与松散 JSON [#116](https://github.com/ssnangua/ColorTxt/issues/116)
+- 只读点击模式：按住 Alt 划词后右键打开菜单，松开 Alt 不在关掉菜单
+- 编辑模式：焦点在正文时 **Ctrl/Cmd+D** 选中下一处相同词（不抢书签）
 
 ## 3.8.14
 

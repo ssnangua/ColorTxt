@@ -87,7 +87,11 @@ export function useReaderAnnotations(opts: {
   }) => void;
   emitUpdateHighlightLastColor: (colorIndex: number) => void;
   emitAddHighlightTerm: (payload: { text: string; colorIndex: number }) => void;
-  emitRemoveHighlightTerm: (payload: { text: string }) => void;
+  emitRemoveHighlightTerm: (payload: {
+    text: string;
+    /** 工具条/数字快捷键取消：不弹确认 */
+    skipConfirm?: boolean;
+  }) => void;
   emitAskAiWithQuote: (text: string) => void;
   emitFindWithQuote: (text: string) => void;
   ebookDisplayLineToPhysical: () =>
@@ -112,9 +116,14 @@ export function useReaderAnnotations(opts: {
     return opts.showSelectionAnnotationTools?.() !== false;
   }
 
-  /** 只读且（主窗有打开文件，或找书等无标注模式）时可弹出选区工具条 */
+  /**
+   * 编辑态：仅「显式唤出」武装后可出工具条（中键 / Alt+A / 右键菜单），直到取消选区。
+   * 只读：照常。
+   */
   function canShowSelectionToolbar(): boolean {
-    if (opts.readerEditMode()) return false;
+    if (opts.readerEditMode()) {
+      if (!editModeToolbarArmed) return false;
+    }
     if (!showSelectionAnnotationTools()) return true;
     return Boolean(opts.readerFilePath());
   }
@@ -182,6 +191,11 @@ export function useReaderAnnotations(opts: {
   let selectionPointerUpListener: ((ev: PointerEvent) => void) | null = null;
   /** 选区滚出视口时暂隐工具条，保留 draft 以便滚回后恢复 */
   let toolbarScrollHidden = false;
+  /**
+   * 编辑态已显式唤出选区工具条（中键 / 快捷键 / 右键）。
+   * 普通左键划词不武装，避免打断输入。
+   */
+  let editModeToolbarArmed = false;
 
   function isFindWidgetTarget(target: EventTarget | null): boolean {
     return target instanceof Element && !!target.closest(".find-widget");
@@ -201,6 +215,12 @@ export function useReaderAnnotations(opts: {
     if (!selectionPointerActive) return;
     selectionPointerActive = false;
     clearSelectionPointerUpListener();
+    // 编辑态左键划词：不自动出工具条；若此前已唤出则关掉（新选区需再次显式唤出）
+    if (opts.readerEditMode()) {
+      editModeToolbarArmed = false;
+      closeToolbarUi();
+      return;
+    }
     if (!canShowSelectionToolbar()) return;
     if (Date.now() < suppressToolbarUntilMs) return;
     void nextTick(() => {
@@ -229,6 +249,48 @@ export function useReaderAnnotations(opts: {
       finishSelectionPointerInteraction(ev.clientX, ev.clientY);
     };
     window.addEventListener("pointerup", selectionPointerUpListener, true);
+  }
+
+  function selectionContainsClientPoint(
+    clientX: number,
+    clientY: number,
+  ): boolean {
+    const ed = opts.editor.value;
+    const m = opts.model.value;
+    if (!ed || !m) return false;
+    const pos = positionFromClientPoint(ed, clientX, clientY);
+    if (!pos) return false;
+    const sels = ed.getSelections() ?? [];
+    for (const s of sels) {
+      if (!s.isEmpty() && s.containsPosition(pos)) return true;
+    }
+    return false;
+  }
+
+  /**
+   * 编辑态显式唤出选区工具条；只读则等同直接弹出。
+   * `requirePointInSelection`：中键须点在选区内。
+   */
+  function requestShowSelectionToolbar(options?: {
+    requirePointInSelection?: { clientX: number; clientY: number };
+  }): boolean {
+    if (Date.now() < suppressToolbarUntilMs) return false;
+    const ed = opts.editor.value;
+    const m = opts.model.value;
+    const sel = ed?.getSelection();
+    if (!ed || !m || !sel || sel.isEmpty()) return false;
+    if (!m.getValueInRange(sel).trim()) return false;
+    if (options?.requirePointInSelection) {
+      const { clientX, clientY } = options.requirePointInSelection;
+      if (!selectionContainsClientPoint(clientX, clientY)) return false;
+    }
+    if (opts.readerEditMode()) editModeToolbarArmed = true;
+    if (!canShowSelectionToolbar() || !selectionToolbarHasVisibleActions()) {
+      if (opts.readerEditMode()) editModeToolbarArmed = false;
+      return false;
+    }
+    showToolbarFromSelectionIfAny();
+    return toolbarVisible.value;
   }
 
   function cancelSelectionPointerInteraction() {
@@ -1010,13 +1072,16 @@ export function useReaderAnnotations(opts: {
   }
 
   function onSelectionChangedDuringInteraction() {
-    if (!canShowSelectionToolbar()) return;
     if (selectionPointerActive) return;
     const sel = opts.editor.value?.getSelection();
     if (!sel || sel.isEmpty()) {
+      if (opts.readerEditMode()) editModeToolbarArmed = false;
       maybeCloseToolbarOnEmptySelection();
       return;
     }
+    // 编辑态：仅已显式唤出时随选区更新 draft
+    if (opts.readerEditMode() && !editModeToolbarArmed) return;
+    if (!canShowSelectionToolbar()) return;
     if (!toolbarVisible.value) return;
     if (bindDraftFromSelection()) {
       if (canUseSelectionAnnotationTools()) {
@@ -1112,8 +1177,8 @@ export function useReaderAnnotations(opts: {
     annotationsById.value = idMap;
 
     if (opts.readerEditMode()) {
+      // 编辑态不渲染标注装饰；勿关工具条（显式唤出的工具条可能正打开）
       clearAnnotationViewportDecorations();
-      closeToolbarUi();
       opts.onAnnotationIndexRebuilt?.();
       return;
     }
@@ -1293,6 +1358,7 @@ export function useReaderAnnotations(opts: {
 
   function disposeAnnotationDecorations() {
     cancelSelectionPointerInteraction();
+    editModeToolbarArmed = false;
     clearAnnotationViewportDecorations();
     annotationsById.value = new Map();
     annotationScrollDisposable?.dispose();
@@ -1400,8 +1466,8 @@ export function useReaderAnnotations(opts: {
   }
 
   function canUseSelectionToolbarDigitShortcut(): boolean {
-    if (opts.readerEditMode()) return false;
-    if (!canUseSelectionAnnotationTools()) return false;
+    // 编辑态仅工具条已弹出时允许数字键，避免打断正常输入
+    if (opts.readerEditMode()) return toolbarVisible.value;
     if (toolbarVisible.value) return true;
     const e = opts.editor.value;
     const m = opts.model.value;
@@ -1434,7 +1500,7 @@ export function useReaderAnnotations(opts: {
       applyHighlightTerm(lastHighlightColorIndex());
       openPickerForShortcut("highlight");
     } else {
-      opts.emitRemoveHighlightTerm({ text: t });
+      opts.emitRemoveHighlightTerm({ text: t, skipConfirm: true });
       closeColorPicker();
     }
     return true;
@@ -1479,8 +1545,10 @@ export function useReaderAnnotations(opts: {
      * （查找栏已在上方单独拦截。）
      */
     const editorDom = opts.editor.value?.getDomNode();
-    if (editorDom && editorDom.contains(target) && !opts.readerEditMode()) {
-      return false;
+    if (editorDom && editorDom.contains(target)) {
+      // 只读：焦点常在 Monaco textarea，须放行数字键。
+      // 编辑：仅工具条已弹出时放行，否则当普通输入框拦截。
+      if (!opts.readerEditMode() || toolbarVisible.value) return false;
     }
     if (
       target.closest(
@@ -1715,7 +1783,16 @@ export function useReaderAnnotations(opts: {
 
   watch(
     () => [opts.leadIndentFullWidth(), opts.readerEditMode()] as const,
-    rebuildAnnotationIndex,
+    ([, edit], prev) => {
+      const wasEdit = Boolean(prev?.[1]);
+      if (edit && !wasEdit) {
+        editModeToolbarArmed = false;
+        closeToolbarUi();
+      } else if (!edit && wasEdit) {
+        editModeToolbarArmed = false;
+      }
+      rebuildAnnotationIndex();
+    },
   );
 
   watch(() => opts.lineationColorsLength(), () => {
@@ -1812,6 +1889,7 @@ export function useReaderAnnotations(opts: {
     closeTranslatePopup,
     closeToolbarUi,
     showToolbarFromSelectionIfAny,
+    requestShowSelectionToolbar,
     syncToolbarOnScroll,
     onSelectionChangedDuringInteraction,
     onToolbarAction,
@@ -1822,7 +1900,7 @@ export function useReaderAnnotations(opts: {
     },
     onHighlightPickRemove: () => {
       const t = highlightTermTextForStorage();
-      if (t) opts.emitRemoveHighlightTerm({ text: t });
+      if (t) opts.emitRemoveHighlightTerm({ text: t, skipConfirm: true });
       closeColorPicker();
     },
     onLineationPickConfirm: (colorIndex: number) => {

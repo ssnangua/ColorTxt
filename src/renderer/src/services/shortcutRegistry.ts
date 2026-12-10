@@ -29,6 +29,7 @@ export type ShortcutActionId =
   | "openSidebarAiAssistant"
   | "toggleReaderEdit"
   | "editSelectedText"
+  | "showSelectionToolbar"
   | "openChapterRules"
   | "toggleBookmark"
   | "toggleSidebar"
@@ -199,6 +200,12 @@ export const SHORTCUT_ACTIONS: ShortcutActionDef[] = [
     handlerKey: "editSelectedText",
   },
   {
+    id: "showSelectionToolbar",
+    scope: "window",
+    desc: "显示选区工具条",
+    handlerKey: "showSelectionToolbar",
+  },
+  {
     id: "openChapterRules",
     scope: "window",
     desc: "章节匹配规则",
@@ -317,6 +324,7 @@ export function createDefaultShortcutBindings(isMac: boolean): ShortcutBindingMa
     openSidebarAiAssistant: `${accel}+Shift+A`,
     toggleReaderEdit: `${accel}+/`,
     editSelectedText: `${accel}+E`,
+    showSelectionToolbar: "Alt+A",
     openChapterRules: `${accel}+R`,
     toggleBookmark: `${accel}+D`,
     toggleSidebar: `${accel}+B`,
