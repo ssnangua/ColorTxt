@@ -132,17 +132,32 @@ export function useAppChapterNavigation(deps: {
     }
   }
 
-  function onProbeLineChange(probeLine: number, fromScroll?: boolean) {
+  function onProbeLineChange(
+    probeLine: number,
+    fromScroll?: boolean,
+    skipChapterFollow?: boolean,
+    chapterIndexOnly?: boolean,
+  ) {
     if (deps.suppressViewportProgressUpdates?.value) return;
     deps.lastProbeLine.value = probeLine;
-    const idx = pickActiveChapterIdx(deps.chapters.value, probeLine);
-    if (idx !== deps.activeChapterIdx.value) {
-      deps.activeChapterIdx.value = idx;
-      if (fromScroll === true) {
-        deps.chapterListScrollSmooth.value = true;
-        void nextTick(() => {
-          deps.chapterListScrollSmooth.value = false;
+    if (chapterIndexOnly === true) {
+      // 按锚点静默校正当前章，禁止章节列表 watch 跟滚
+      const idx = pickActiveChapterIdx(deps.chapters.value, probeLine);
+      if (idx !== deps.activeChapterIdx.value) {
+        void deps.withChapterListScrollSuppressed(() => {
+          deps.activeChapterIdx.value = idx;
         });
+      }
+    } else if (skipChapterFollow !== true) {
+      const idx = pickActiveChapterIdx(deps.chapters.value, probeLine);
+      if (idx !== deps.activeChapterIdx.value) {
+        deps.activeChapterIdx.value = idx;
+        if (fromScroll === true) {
+          deps.chapterListScrollSmooth.value = true;
+          void nextTick(() => {
+            deps.chapterListScrollSmooth.value = false;
+          });
+        }
       }
     }
     if (deps.readingProgressSynced.value && deps.currentFile.value) {

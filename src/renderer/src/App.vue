@@ -2413,8 +2413,15 @@ function onProbeLineChangeForTimedScroll(
   probeLine: number,
   fromReadingScroll?: boolean,
   fromAnyScroll?: boolean,
+  skipChapterFollow?: boolean,
+  chapterIndexOnly?: boolean,
 ) {
-  onProbeLineChange(probeLine, fromReadingScroll);
+  onProbeLineChange(
+    probeLine,
+    fromReadingScroll,
+    skipChapterFollow,
+    chapterIndexOnly,
+  );
   if (fromAnyScroll === true) nudgeTimedScrollTimer();
 }
 

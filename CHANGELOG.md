@@ -15,10 +15,11 @@
 
 - 「设置 → AI 阅读助手」选 **Agnes AI** 时，聚焦「接口地址」可选择国际主端点 / 国际备用 / 中国服务 [#129](https://github.com/ssnangua/ColorTxt/issues/129)
 - 远程向量「测试连接」：自建网关别名映射导致响应 `model` 与请求不一致时不再误判失败 [#120](https://github.com/ssnangua/ColorTxt/issues/120)
+- 有块级插图时，阅读区宽度变化后现在会恢复视口锚点，避免大范围漂移 [#118](https://github.com/ssnangua/ColorTxt/issues/118)
 - 找书「边界滚动切章」关闭后重启被重置为开启：读盘白名单漏了该字段 [#117](https://github.com/ssnangua/ColorTxt/issues/117)
-- TXT **UTF-16** 保存丢失 BOM：重开误判为 UTF-8 乱码；写出补 BOM，并增强无 BOM 探测 [#115](https://github.com/ssnangua/ColorTxt/issues/115)
 - 书源登录：`source.putLoginHeader` / `removeLoginHeader`；`java.get/post/connect` 第二参请求头支持对象、Map 与松散 JSON [#116](https://github.com/ssnangua/ColorTxt/issues/116)
-- 只读点击模式：按住 Alt 划词后右键打开菜单，松开 Alt 不在关掉菜单
+- TXT **UTF-16** 保存丢失 BOM：重开误判为 UTF-8 乱码；写出补 BOM，并增强无 BOM 探测 [#115](https://github.com/ssnangua/ColorTxt/issues/115)
+- 只读点击模式：按住 Alt 划词后右键打开菜单，松开 Alt 不再关掉菜单
 - 编辑模式：焦点在正文时 **Ctrl/Cmd+D** 选中下一处相同词（不抢书签）
 
 ## 3.8.14

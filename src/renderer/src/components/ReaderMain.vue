@@ -7,6 +7,7 @@ import {
   shallowRef,
   watch,
   nextTick,
+  type ComponentPublicInstance,
 } from "vue";
 import * as monaco from "monaco-editor";
 import kingHwaFontUrl from "../assets/KingHwa_OldSong_3.0.ttf?url";
@@ -435,6 +436,57 @@ const imageLightboxSrc = ref("");
 const imageViewZoneIds = ref<string[]>([]);
 /** 滚动时与 View Zone 合成对齐：取消未执行的 rAF，避免 dispose 后仍 render */
 let imageViewZoneScrollRenderRaf: number | null = null;
+/**
+ * 有块级插图 ViewZone 时：正文区宽度变化（侧栏/全屏/拖宽）会因折行 + 固定高度 Zone
+ * 导致 scrollTop 对应内容漂移。滚动时记下稳定锚点，宽度变后再恢复（无图不处理）。
+ * @see https://github.com/ssnangua/ColorTxt/issues/118
+ */
+let imageVpWidthLastContentWidth = -1;
+let imageVpWidthStableAnchor: ReaderViewportRestoreAnchor | null = null;
+let imageVpWidthRestoreAnchor: ReaderViewportRestoreAnchor | null = null;
+let imageVpWidthDirty = false;
+let imageVpWidthRestoring = false;
+let imageVpWidthRestoreGen = 0;
+let imageVpWidthPreserveRo: ResizeObserver | null = null;
+/** 宽度恢复后等插图区高度停稳再补拉一次阅读锚点（不推章节列表居中） */
+let imageVpWidthSettleTimer: ReturnType<typeof setTimeout> | null = null;
+let imageVpWidthSettleAnchor: ReaderViewportRestoreAnchor | null = null;
+let imageVpWidthSettling = false;
+/** 停稳后再压制一段时间：吃掉最大化后晚到的高度重排探针 */
+let imageVpWidthChapterHoldTimer: ReturnType<typeof setTimeout> | null = null;
+const IMAGE_VP_WIDTH_SETTLE_SYNC_MS = 120;
+const IMAGE_VP_WIDTH_CHAPTER_HOLD_MS = 280;
+
+/** 插图宽度锚点恢复整段：进度可更新，章节列表跟章/居中一律跳过 */
+function isImageViewportChapterFollowSuppressed(): boolean {
+  return (
+    imageVpWidthDirty ||
+    imageVpWidthRestoring ||
+    imageVpWidthSettling ||
+    imageVpWidthSettleTimer != null ||
+    imageVpWidthChapterHoldTimer != null
+  );
+}
+
+function clearImageViewportChapterHoldTimer() {
+  if (imageVpWidthChapterHoldTimer) {
+    clearTimeout(imageVpWidthChapterHoldTimer);
+    imageVpWidthChapterHoldTimer = null;
+  }
+}
+
+/** 按冻结锚点静默校正当前章（不居中列表） */
+function emitChapterIndexFromImageAnchor(anchor: ReaderViewportRestoreAnchor) {
+  const line = Math.max(1, Math.floor(anchor.physicalLine));
+  emit("probeLineChange", line, false, false, false, true);
+}
+
+function beginImageViewportChapterHold() {
+  clearImageViewportChapterHoldTimer();
+  imageVpWidthChapterHoldTimer = setTimeout(() => {
+    imageVpWidthChapterHoldTimer = null;
+  }, IMAGE_VP_WIDTH_CHAPTER_HOLD_MS);
+}
 
 const voiceReadScrollLocked = computed(
   () => props.voiceReadScrollLocked === true,
@@ -739,6 +791,16 @@ const emit = defineEmits<{
     fromReadingScroll?: boolean,
     /** 任意滚动，含侧栏跳转 / 切章 / 定时滚动自身 */
     fromAnyScroll?: boolean,
+    /**
+     * 插图宽度锚点恢复期间：仍更新进度/探针行，但不改当前章、不居中章节列表
+     *（对齐无此特殊逻辑时 Monaco 默认不因换宽去推侧栏居中）
+     */
+    skipChapterFollow?: boolean,
+    /**
+     * 仅按该行校正 activeChapterIdx，并抑制章节列表滚动
+     *（用于恢复流程起止：纠正已被中间态改错的当前章，但不居中列表）
+     */
+    chapterIndexOnly?: boolean,
   ];
   viewportTopLineChange: [lineNumber: number];
   viewportEndLineChange: [lineNumber: number];
@@ -988,6 +1050,23 @@ const {
   disposeAnnotationDecorations,
   onSelectionChangedDuringInteraction,
 } = readerAnn;
+
+/** 模板挂载到 composable 持有的根节点 ref（供点击外部关闭）；显式读取以免 TS6133） */
+function bindDictionaryPopupRootRef(
+  el: Element | ComponentPublicInstance | null,
+) {
+  dictionaryPopupRootRef.value = el instanceof HTMLElement ? el : null;
+}
+
+function bindTranslatePopupRootRef(
+  el: Element | ComponentPublicInstance | null,
+) {
+  translatePopupRootRef.value = el instanceof HTMLElement ? el : null;
+}
+
+function bindFloatRootRef(el: Element | ComponentPublicInstance | null) {
+  floatRootRef.value = el instanceof HTMLElement ? el : null;
+}
 
 const smartFormatReviewScopeLabel = computed(() => {
   const s = props.smartFormatReviewSession;
@@ -1306,6 +1385,7 @@ function captureViewportRestoreAnchor(opts?: {
 function restoreViewportToRestoreAnchor(
   anchor: ReaderViewportRestoreAnchor,
   displayLineToPhysicalLine?: readonly number[],
+  isStale?: () => boolean,
 ): Promise<void> {
   const e = editor.value;
   const m = model.value;
@@ -1313,7 +1393,15 @@ function restoreViewportToRestoreAnchor(
 
   return new Promise((resolve) => {
     requestAnimationFrame(() => {
+      if (isStale?.()) {
+        resolve();
+        return;
+      }
       requestAnimationFrame(() => {
+        if (isStale?.()) {
+          resolve();
+          return;
+        }
         beginProgrammaticScroll();
         const scrollTop = computeScrollTopForReaderViewportRestoreAnchor(
           e,
@@ -1336,6 +1424,10 @@ function restoreViewportToRestoreAnchor(
           jumpToLine(1, false);
         }
         void nextTick(() => {
+          if (isStale?.()) {
+            resolve();
+            return;
+          }
           normalizeScrollAfterEmbeddedViewZones();
           emitProbeLine(false);
           e.focus();
@@ -1961,6 +2053,204 @@ function cancelImageViewZoneScrollRender() {
   }
 }
 
+function clearImageViewportWidthPreserveState() {
+  if (imageVpWidthSettleTimer) {
+    clearTimeout(imageVpWidthSettleTimer);
+    imageVpWidthSettleTimer = null;
+  }
+  clearImageViewportChapterHoldTimer();
+  imageVpWidthSettleAnchor = null;
+  imageVpWidthSettling = false;
+  imageVpWidthRestoreGen++;
+  imageVpWidthLastContentWidth = -1;
+  imageVpWidthStableAnchor = null;
+  imageVpWidthRestoreAnchor = null;
+  imageVpWidthDirty = false;
+  imageVpWidthRestoring = false;
+}
+
+function scheduleImageViewportSettleSync(
+  anchor: ReaderViewportRestoreAnchor,
+  gen: number,
+) {
+  imageVpWidthSettleAnchor = anchor;
+  if (imageVpWidthSettleTimer) {
+    clearTimeout(imageVpWidthSettleTimer);
+    imageVpWidthSettleTimer = null;
+  }
+  imageVpWidthSettleTimer = setTimeout(() => {
+    imageVpWidthSettleTimer = null;
+    void runImageViewportSettleSync(gen);
+  }, IMAGE_VP_WIDTH_SETTLE_SYNC_MS);
+}
+
+/**
+ * 最大化等场景：宽度恢复后 ViewZone 高度可能仍在变且不改 contentWidth。
+ * 停稳后再按同一锚点拉一次阅读区；不发 layoutViewportRestored、不跟章节列表。
+ */
+async function runImageViewportSettleSync(gen: number) {
+  if (gen !== imageVpWidthRestoreGen) return;
+  const anchor = imageVpWidthSettleAnchor;
+  imageVpWidthSettleAnchor = null;
+  if (!anchor || imageViewZoneIds.value.length === 0) return;
+  if (imageVpWidthDirty || imageVpWidthRestoring) return;
+  imageVpWidthSettling = true;
+  try {
+    await restoreViewportToRestoreAnchor(
+      anchor,
+      undefined,
+      () => gen !== imageVpWidthRestoreGen,
+    );
+    if (gen !== imageVpWidthRestoreGen) return;
+    // 进度探针 + 按锚点静默校正当前章；随后短时 hold 吃掉晚到重排
+    emitProbeLine(false);
+    emitChapterIndexFromImageAnchor(anchor);
+    beginImageViewportChapterHold();
+  } finally {
+    if (gen === imageVpWidthRestoreGen) imageVpWidthSettling = false;
+  }
+}
+
+/**
+ * 宽度恢复只关心 Monaco 展示行（插图已删行进 ViewZone，model 行即展示行）。
+ * 勿用源文件物理行：否则 restore 缺反向映射时会跳错行。
+ */
+function captureImageViewportDisplayAnchor(): ReaderViewportRestoreAnchor | null {
+  const e = editor.value;
+  const m = model.value;
+  if (!e || !m) return null;
+  return captureReaderViewportRestoreAnchor(
+    e,
+    m,
+    (displayLine) => displayLine,
+    READER_VIEWPORT_RESTORE_SLOT_FROM_TOP,
+    { skipLayout: true },
+  );
+}
+
+function noteStableImageViewportAnchor(opts?: { force?: boolean }) {
+  if (imageViewZoneIds.value.length === 0) return;
+  const e = editor.value;
+  if (!e) return;
+  if (!opts?.force) {
+    if (imageVpWidthRestoring || imageVpWidthDirty) return;
+    if (programmaticScrollDepth > 0) return;
+    const w = e.getLayoutInfo().contentWidth;
+    // 宽度已变但尚未标 dirty：layout 触发的 scroll 会采到已漂锚点，须拒绝并改走恢复
+    if (
+      imageVpWidthLastContentWidth >= 0 &&
+      w !== imageVpWidthLastContentWidth
+    ) {
+      scheduleImageViewportPreserveOnWidthChange();
+      return;
+    }
+  }
+  const anchor = captureImageViewportDisplayAnchor();
+  if (anchor) imageVpWidthStableAnchor = anchor;
+}
+
+function syncImageViewportWidthBaseline() {
+  const e = editor.value;
+  if (!e || imageViewZoneIds.value.length === 0) {
+    imageVpWidthLastContentWidth = -1;
+    return;
+  }
+  imageVpWidthLastContentWidth = e.getLayoutInfo().contentWidth;
+}
+
+async function restoreImageViewportAfterWidthChange(
+  anchor: ReaderViewportRestoreAnchor,
+  gen: number,
+) {
+  if (gen !== imageVpWidthRestoreGen) return;
+  if (imageViewZoneIds.value.length === 0) return;
+  imageVpWidthRestoring = true;
+  try {
+    // 展示行恒等映射（与 applyWrappingLayoutChange 相同）；过期 gen 在 rAF 内跳过 setScrollTop
+    await restoreViewportToRestoreAnchor(
+      anchor,
+      undefined,
+      () => gen !== imageVpWidthRestoreGen,
+    );
+    if (gen !== imageVpWidthRestoreGen) return;
+    const e = editor.value;
+    const wNow = e?.getLayoutInfo().contentWidth ?? imageVpWidthLastContentWidth;
+    // 恢复期间宽度又变了：保持同一冻结锚点，立刻再恢复（阅读区不防抖）
+    if (
+      e &&
+      imageVpWidthLastContentWidth >= 0 &&
+      wNow !== imageVpWidthLastContentWidth
+    ) {
+      imageVpWidthLastContentWidth = wNow;
+      imageVpWidthRestoreAnchor = anchor;
+      imageVpWidthDirty = true;
+      imageVpWidthRestoring = false;
+      const nextGen = ++imageVpWidthRestoreGen;
+      void restoreImageViewportAfterWidthChange(anchor, nextGen);
+      return;
+    }
+    syncImageViewportWidthBaseline();
+    // 插图宽度恢复不发 layoutViewportRestored（避免章节列表居中）；停稳后再补拉阅读锚点
+    scheduleImageViewportSettleSync(anchor, gen);
+  } finally {
+    if (gen === imageVpWidthRestoreGen) {
+      imageVpWidthRestoring = false;
+      imageVpWidthDirty = false;
+      imageVpWidthRestoreAnchor = null;
+      noteStableImageViewportAnchor({ force: true });
+    }
+  }
+}
+
+function scheduleImageViewportPreserveOnWidthChange() {
+  if (imageViewZoneIds.value.length === 0) return;
+  const e = editor.value;
+  if (!e) return;
+  const w = e.getLayoutInfo().contentWidth;
+  if (imageVpWidthLastContentWidth < 0) {
+    imageVpWidthLastContentWidth = w;
+    noteStableImageViewportAnchor({ force: true });
+    return;
+  }
+  if (w === imageVpWidthLastContentWidth) return;
+  if (!imageVpWidthDirty) {
+    // 优先用变宽前滚动态记下的锚点；勿在已变宽后现场采锚
+    imageVpWidthRestoreAnchor =
+      imageVpWidthStableAnchor ?? captureImageViewportDisplayAnchor();
+    imageVpWidthDirty = true;
+    // 最大化时 scroll 常早于 ResizeObserver：先按冻结锚点静默钉回当前章
+    if (imageVpWidthRestoreAnchor) {
+      emitChapterIndexFromImageAnchor(imageVpWidthRestoreAnchor);
+    }
+  }
+  imageVpWidthLastContentWidth = w;
+  const anchor = imageVpWidthRestoreAnchor;
+  if (!anchor) return;
+  clearImageViewportChapterHoldTimer();
+  const gen = ++imageVpWidthRestoreGen;
+  void restoreImageViewportAfterWidthChange(anchor, gen);
+}
+
+function teardownImageViewportWidthPreserve() {
+  imageVpWidthPreserveRo?.disconnect();
+  imageVpWidthPreserveRo = null;
+  clearImageViewportWidthPreserveState();
+}
+
+function setupImageViewportWidthPreserve() {
+  teardownImageViewportWidthPreserve();
+  const pane = contentRootEl.value;
+  const host = editorEl.value;
+  if (!pane && !host) return;
+  imageVpWidthPreserveRo = new ResizeObserver(() => {
+    scheduleImageViewportPreserveOnWidthChange();
+  });
+  if (pane) imageVpWidthPreserveRo.observe(pane);
+  if (host && host !== pane) imageVpWidthPreserveRo.observe(host);
+  syncImageViewportWidthBaseline();
+  noteStableImageViewportAnchor();
+}
+
 function disposeImageViewZones() {
   cancelImageViewZoneScrollRender();
   const e = editor.value;
@@ -1968,6 +2258,7 @@ function disposeImageViewZones() {
     removeViewZonesById(e, imageViewZoneIds.value);
   }
   imageViewZoneIds.value = [];
+  clearImageViewportWidthPreserveState();
 }
 
 function isMarkdownReaderPath(filePath: string): boolean {
@@ -1992,6 +2283,12 @@ async function applyEmbeddedImageAnchors(
     blockImages: isMd ? collectBlockMarkdownImageLines(raw, p) : [],
   });
   imageViewZoneIds.value = result.zoneIds;
+  if (result.zoneIds.length > 0) {
+    syncImageViewportWidthBaseline();
+    noteStableImageViewportAnchor();
+  } else {
+    clearImageViewportWidthPreserveState();
+  }
   return result;
 }
 
@@ -4648,7 +4945,21 @@ function emitReaderEditCursorStatus(fromEditor?: monaco.editor.ICodeEditor) {
 function emitProbeLine(fromScroll = false) {
   const e = editor.value;
   if (!e) return;
-  const fromReadingScroll = fromScroll && programmaticScrollDepth === 0;
+  // scroll 可能早于 ResizeObserver：先根据宽度差拉起 dirty，再算 skip
+  if (fromScroll && imageViewZoneIds.value.length > 0) {
+    const w = e.getLayoutInfo().contentWidth;
+    if (
+      imageVpWidthLastContentWidth >= 0 &&
+      w !== imageVpWidthLastContentWidth
+    ) {
+      scheduleImageViewportPreserveOnWidthChange();
+    }
+  }
+  const skipChapterFollow = isImageViewportChapterFollowSuppressed();
+  // 插图宽度恢复中：Monaco 换行漂位勿当作用户阅读滚动
+  const fromReadingScroll =
+    fromScroll && programmaticScrollDepth === 0 && !skipChapterFollow;
+  if (fromReadingScroll) noteStableImageViewportAnchor();
   const probeLine = getProbeLine();
   const r = e.getVisibleRanges()[0];
   const startLine = r ? Math.max(1, r.startLineNumber) : 1;
@@ -4658,7 +4969,13 @@ function emitProbeLine(fromScroll = false) {
   const atBottom = maxTop <= 0 ? true : scrollTop >= maxTop - 1;
   const percent =
     maxTop <= 0 ? 100 : floorReadingPercentFromScrollRatio(scrollTop / maxTop);
-  emit("probeLineChange", probeLine, fromReadingScroll, fromScroll);
+  emit(
+    "probeLineChange",
+    probeLine,
+    fromReadingScroll,
+    fromScroll,
+    skipChapterFollow,
+  );
   emit("viewportTopLineChange", startLine);
   emit("viewportEndLineChange", endLine);
   emit("viewportVisualProgressChange", percent, atBottom);
@@ -4937,6 +5254,8 @@ onMounted(() => {
     const dLayout = e.onDidLayoutChange(() => {
       flushReaderBackgroundStickyAlign();
       refreshReadingRulerDecorations();
+      // ResizeObserver 覆盖侧栏/拖宽；layout 变化再兜一层（如 inset 改宽）
+      scheduleImageViewportPreserveOnWidthChange();
     });
     window.addEventListener("resize", flushReaderBackgroundStickyAlign);
     const d2 = e.onDidChangeCursorPosition(() => {
@@ -5196,12 +5515,14 @@ onMounted(() => {
     syncMinimapCursorLineDecoration();
     syncChapterMinimapSectionHeaderDecorations();
     setupHorizontalInsetLayout();
+    setupImageViewportWidthPreserve();
   }
 });
 
 onBeforeUnmount(() => {
   endClickModePointerGesture(false);
   teardownHorizontalInsetLayout();
+  teardownImageViewportWidthPreserve();
   if (stickyChapterScrollRefreshRaf != null) {
     cancelAnimationFrame(stickyChapterScrollRefreshRaf);
     stickyChapterScrollRefreshRaf = null;
@@ -5469,7 +5790,7 @@ watch(smartFormatReviewActive, (active) => {
           @delete-note="onNotePanelDelete"
         />
       </div>
-      <div ref="dictionaryPopupRootRef">
+      <div :ref="bindDictionaryPopupRootRef">
         <ReaderDictionaryPopup
           :open="dictionaryPopupOpen"
           :word="dictionaryPopupWord"
@@ -5482,7 +5803,7 @@ watch(smartFormatReviewActive, (active) => {
           @open-dictionary-manage="emit('openDictionaryManage')"
         />
       </div>
-      <div ref="translatePopupRootRef">
+      <div :ref="bindTranslatePopupRootRef">
         <ReaderTranslatePopup
           :open="translatePopupOpen"
           :text="translatePopupText"
@@ -5499,7 +5820,7 @@ watch(smartFormatReviewActive, (active) => {
     </div>
     <div
       v-if="toolbarVisible || colorPickerMode"
-      ref="floatRootRef"
+      :ref="bindFloatRootRef"
       class="hlFloatRoot"
       :style="{ zIndex: HL_FLOAT_Z_INDEX }"
       aria-live="polite"
