@@ -7,3 +7,4 @@
 | [语音朗读](./docs/语音朗读.md) | TTS 引擎、朗读方案、多音色、AI 说话人识别 |
 | [AI功能](./docs/AI功能.md) | 对话、RAG、向量索引、角色卡、文生图、技能、Agent、智能排版 |
 | [书源找书](./docs/书源找书.md) | Legado 书源引擎、独立找书窗口（书架/搜索/发现/阅读）、IPC |
+| [隐私政策](./PRIVACY.md) | 本地数据与出网说明（WinGet PrivacyUrl 等） |

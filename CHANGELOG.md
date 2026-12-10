@@ -3,11 +3,11 @@
 改进：
 
 - 「设置 → 代理」对主进程出网统一生效（AI、语音朗读、WebDAV、词典、书源等）；本机地址仍直连 [#129](https://github.com/ssnangua/ColorTxt/issues/129)
+- 新增公开 [隐私政策](./PRIVACY.md)（本地优先、按需出网说明），供 WinGet 等分发使用 [#128](https://github.com/ssnangua/ColorTxt/issues/128)
 
 修复：
 
 - 「设置 → AI 阅读助手」选 **Agnes AI** 时，聚焦「接口地址」可选择国际主端点 / 国际备用 / 中国服务 [#129](https://github.com/ssnangua/ColorTxt/issues/129)
-
 
 ## 3.8.14
 

@@ -23,7 +23,7 @@
 
 
 <h3 align="center">
-  <a href="#下载">下载</a> ｜ <a href="#功能特性">功能特性</a> ｜ <a href="./IMAGES.md">预览图</a> ｜ <a href="#常见问题">常见问题</a>
+  <a href="#下载">下载</a> ｜ <a href="#功能特性">功能特性</a> ｜ <a href="./IMAGES.md">预览图</a> ｜ <a href="#常见问题">常见问题</a> ｜ <a href="./PRIVACY.md">隐私政策</a>
 </h3>
 
 
@@ -356,6 +356,7 @@ ColorTxt/
 
 - [开发文档](./DOCS.md)
 - [更新日志](./CHANGELOG.md)
+- [隐私政策](./PRIVACY.md)
 
 ## 相关
 
