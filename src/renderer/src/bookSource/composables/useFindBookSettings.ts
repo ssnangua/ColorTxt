@@ -227,6 +227,7 @@ function createFindBookSettingsStore() {
     readingRulerTransitionEnabled.value = shared.readingRulerTransitionEnabled;
     markdownImageHeightPx.value = shared.markdownImageHeightPx;
     chapterNavToolbarEnabled.value = shared.chapterNavToolbarEnabled;
+    findBookChapterAdvanceEnabled.value = shared.findBookChapterAdvanceEnabled;
     readerEditShowLineNumbers.value = shared.readerEditShowLineNumbers;
     readerEditMinimap.value = shared.readerEditMinimap;
     fullscreenReaderWidthPercent.value = shared.fullscreenReaderWidthPercent;

@@ -9,6 +9,7 @@
 
 - 「设置 → AI 阅读助手」选 **Agnes AI** 时，聚焦「接口地址」可选择国际主端点 / 国际备用 / 中国服务 [#129](https://github.com/ssnangua/ColorTxt/issues/129)
 - 远程向量「测试连接」：自建网关别名映射导致响应 `model` 与请求不一致时不再误判失败 [#120](https://github.com/ssnangua/ColorTxt/issues/120)
+- 找书「边界滚动切章」关闭后重启被重置为开启：读盘白名单漏了该字段 [#117](https://github.com/ssnangua/ColorTxt/issues/117)
 
 ## 3.8.14
 

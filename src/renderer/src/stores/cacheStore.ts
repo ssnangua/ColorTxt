@@ -530,6 +530,9 @@ export function loadPersistedSettingsData(
   if (typeof obj.chapterNavToolbarEnabled === "boolean") {
     data.chapterNavToolbarEnabled = obj.chapterNavToolbarEnabled;
   }
+  if (typeof obj.findBookChapterAdvanceEnabled === "boolean") {
+    data.findBookChapterAdvanceEnabled = obj.findBookChapterAdvanceEnabled;
+  }
   if (typeof obj.readerEditShowLineNumbers === "boolean") {
     data.readerEditShowLineNumbers = obj.readerEditShowLineNumbers;
   }
