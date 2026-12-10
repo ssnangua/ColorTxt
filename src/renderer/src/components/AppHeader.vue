@@ -83,8 +83,6 @@ const props = withDefaults(
     /** 与快捷键面板、按键处理一致，用于「更多」菜单旁展示的快捷键 */
     shortcutBindings: ShortcutBindingMap;
     canEnterStealth?: boolean;
-    /** Markdown 文件：禁用章节正则规则（使用 # 标题） */
-    chapterRulesDisabled?: boolean;
     aiFeaturesEnabled?: boolean;
     canUseAiSmartFormat?: boolean;
     aiSmartFormatRunning?: boolean;
@@ -112,7 +110,6 @@ const props = withDefaults(
     readingRulerEnabled: false,
     canEnterReaderEditMode: false,
     canEnterStealth: false,
-    chapterRulesDisabled: false,
     textReplaceActive: false,
     aiFeaturesEnabled: false,
     canUseAiSmartFormat: false,
@@ -152,7 +149,6 @@ const emit = defineEmits<{
   toggleMonacoAdvancedWrapping: [];
   toggleMonacoCustomHighlight: [];
   toggleFind: [];
-  openChapterRules: [];
   openTextReplace: [];
   openGithub: [];
   checkForUpdates: [];
@@ -216,10 +212,6 @@ const bookmarkTitle = computed(() =>
     "toggleBookmark",
   ),
 );
-const chapterRulesTitle = computed(() => {
-  if (props.chapterRulesDisabled) return "Markdown 文件使用 # 标题识别章节";
-  return titleAccel("章节匹配规则", "openChapterRules");
-});
 const fullscreenTitle = computed(() =>
   titleAccel(
     props.inFullscreen ? "退出全屏" : "全屏阅读",
@@ -425,12 +417,6 @@ const showFormatToolbarInMore = computed(() => compactFormatToolbar.value);
         />
       </div>
       <span class="toolbarDivider" aria-hidden="true"></span>
-      <IconButton
-        :icon-html="icons.regExp"
-        :disabled="chapterRulesDisabled || vrFormatLock"
-        :title="chapterRulesTitle"
-        @click="!chapterRulesDisabled && $emit('openChapterRules')"
-      />
       <IconButton
         :icon-html="icons.palette"
         multicolor
