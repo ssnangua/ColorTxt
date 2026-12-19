@@ -57,6 +57,8 @@ const props = defineProps<{
   monacoSmoothScrolling: boolean;
   scrollbarTrackBehavior: import("../constants/appUi").ScrollbarTrackBehavior;
   monacoCjkWrapOptimize: boolean;
+  monacoFullWidthPunctuation: boolean;
+  monacoAllowPunctuationAtLineStart: boolean;
   mouseWheelScrollSensitivity: number;
   fastScrollSensitivity: number;
   stickyChapterTitleEnabled: boolean;
@@ -294,6 +296,8 @@ const busyOverlayText = computed(() => {
     :monaco-smooth-scrolling="monacoSmoothScrolling"
     :scrollbar-track-behavior="scrollbarTrackBehavior"
     :monaco-cjk-wrap-optimize="monacoCjkWrapOptimize"
+    :monaco-full-width-punctuation="monacoFullWidthPunctuation"
+    :monaco-allow-punctuation-at-line-start="monacoAllowPunctuationAtLineStart"
     :mouse-wheel-scroll-sensitivity="mouseWheelScrollSensitivity"
     :fast-scroll-sensitivity="fastScrollSensitivity"
     :sticky-chapter-title-enabled="stickyChapterTitleEnabled"

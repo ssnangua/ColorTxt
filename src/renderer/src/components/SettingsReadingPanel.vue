@@ -80,6 +80,8 @@ const props = withDefaults(
     draftMonacoSmoothScrolling: boolean;
     draftScrollbarTrackBehavior: ScrollbarTrackBehavior;
     draftMonacoCjkWrapOptimize: boolean;
+    draftMonacoFullWidthPunctuation: boolean;
+    draftMonacoAllowPunctuationAtLineStart: boolean;
     draftMouseWheelScrollSensitivity: number;
     draftFastScrollSensitivity: number;
     draftStickyChapterTitleEnabled: boolean;
@@ -137,6 +139,8 @@ defineEmits<{
   "update:draftMonacoSmoothScrolling": [v: boolean];
   "update:draftScrollbarTrackBehavior": [v: ScrollbarTrackBehavior];
   "update:draftMonacoCjkWrapOptimize": [v: boolean];
+  "update:draftMonacoFullWidthPunctuation": [v: boolean];
+  "update:draftMonacoAllowPunctuationAtLineStart": [v: boolean];
   "update:draftMouseWheelScrollSensitivity": [v: number];
   "update:draftFastScrollSensitivity": [v: number];
   "update:draftStickyChapterTitleEnabled": [v: boolean];
@@ -310,6 +314,38 @@ const selectListsEmpty: CustomSelectItem[] = [];
         </div>
         <p class="settingsHint">
           优化「简单换行策略」下的中文换行效果，不作用于「高级换行策略」。建议开启。
+        </p>
+      </div>
+
+      <div class="settingsRow">
+        <div class="settingsRowMain">
+          <span class="settingsLabel">全角标点全宽显示</span>
+          <SwitchToggle
+            :model-value="draftMonacoFullWidthPunctuation"
+            aria-label="全角标点全宽显示"
+            @update:model-value="
+              $emit('update:draftMonacoFullWidthPunctuation', $event)
+            "
+          />
+        </div>
+        <p class="settingsHint">
+          禁用浏览器自动标点挤压，让全角标点按字体原始全宽显示（不影响本身为半宽的字体）。
+        </p>
+      </div>
+
+      <div class="settingsRow">
+        <div class="settingsRowMain">
+          <span class="settingsLabel">允许标点出现在行首</span>
+          <SwitchToggle
+            :model-value="draftMonacoAllowPunctuationAtLineStart"
+            aria-label="允许标点出现在行首"
+            @update:model-value="
+              $emit('update:draftMonacoAllowPunctuationAtLineStart', $event)
+            "
+          />
+        </div>
+        <p class="settingsHint">
+          解除中文行首/行尾标点避头尾禁则，使每行字数更匀称平均，同时保持英文单词与连续数字完整不断行。
         </p>
       </div>
 

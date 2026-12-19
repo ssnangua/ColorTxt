@@ -362,6 +362,8 @@ function createFindBookReaderSettingsStore() {
     textConvertDigit: fb.textConvertDigit,
     monacoAdvancedWrapping: fb.monacoAdvancedWrapping,
     monacoCjkWrapOptimize: fb.monacoCjkWrapOptimize,
+    monacoFullWidthPunctuation: fb.monacoFullWidthPunctuation,
+    monacoAllowPunctuationAtLineStart: fb.monacoAllowPunctuationAtLineStart,
     monacoSmoothScrolling: fb.monacoSmoothScrolling,
     scrollbarTrackBehavior: fb.scrollbarTrackBehavior,
     mouseWheelScrollSensitivity: fb.mouseWheelScrollSensitivity,

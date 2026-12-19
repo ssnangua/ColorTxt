@@ -433,6 +433,12 @@ body > .overflowingContentWidgets
   box-shadow: var(--vscode-scrollbar-shadow) -6px 0 6px -6px inset;
 }
 
+.content--fullWidthPunctuation .monaco-editor .view-lines,
+.content--fullWidthPunctuation .monaco-editor .view-line {
+  text-spacing-trim: space-all;
+  font-feature-settings: "chws" 0, "halt" 0, "vhal" 0, "palt" 0, "vpal" 0;
+}
+
 /*
  * 概览尺与竖向滚动条同宽重叠（Monaco layout）；Canvas 透明底、叠在轨道之上，避免底色挡住光标标记。
  * 须限定在 `.readerPane`，避免书源全屏 Monaco 等其它实例被阅读器滚动条色污染。

@@ -54,6 +54,10 @@ function createFindBookSettingsStore() {
   const textConvertDigit = ref(initial.textConvertDigit);
   const monacoAdvancedWrapping = ref(initial.monacoAdvancedWrapping);
   const monacoCjkWrapOptimize = ref(initial.monacoCjkWrapOptimize);
+  const monacoFullWidthPunctuation = ref(initial.monacoFullWidthPunctuation);
+  const monacoAllowPunctuationAtLineStart = ref(
+    initial.monacoAllowPunctuationAtLineStart,
+  );
   const monacoSmoothScrolling = ref(initial.monacoSmoothScrolling);
   const scrollbarTrackBehavior = ref(initial.scrollbarTrackBehavior);
   const mouseWheelScrollSensitivity = ref(initial.mouseWheelScrollSensitivity);
@@ -124,6 +128,9 @@ function createFindBookSettingsStore() {
       textConvertDigit: textConvertDigit.value,
       monacoAdvancedWrapping: monacoAdvancedWrapping.value,
       monacoCjkWrapOptimize: monacoCjkWrapOptimize.value,
+      monacoFullWidthPunctuation: monacoFullWidthPunctuation.value,
+      monacoAllowPunctuationAtLineStart:
+        monacoAllowPunctuationAtLineStart.value,
       monacoSmoothScrolling: monacoSmoothScrolling.value,
       scrollbarTrackBehavior: scrollbarTrackBehavior.value,
       mouseWheelScrollSensitivity: mouseWheelScrollSensitivity.value,
@@ -214,6 +221,9 @@ function createFindBookSettingsStore() {
     textConvertDigit.value = shared.textConvertDigit;
     monacoAdvancedWrapping.value = shared.monacoAdvancedWrapping;
     monacoCjkWrapOptimize.value = shared.monacoCjkWrapOptimize;
+    monacoFullWidthPunctuation.value = shared.monacoFullWidthPunctuation;
+    monacoAllowPunctuationAtLineStart.value =
+      shared.monacoAllowPunctuationAtLineStart;
     monacoSmoothScrolling.value = shared.monacoSmoothScrolling;
     scrollbarTrackBehavior.value = shared.scrollbarTrackBehavior;
     mouseWheelScrollSensitivity.value = shared.mouseWheelScrollSensitivity;
@@ -307,6 +317,8 @@ function createFindBookSettingsStore() {
     textConvertDigit,
     monacoAdvancedWrapping,
     monacoCjkWrapOptimize,
+    monacoFullWidthPunctuation,
+    monacoAllowPunctuationAtLineStart,
     monacoSmoothScrolling,
     scrollbarTrackBehavior,
     mouseWheelScrollSensitivity,

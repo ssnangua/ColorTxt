@@ -259,6 +259,10 @@ export const defaultMonacoAdvancedWrapping = false;
  * 开启高级换行时运行时自动停用。
  */
 export const defaultMonacoCjkWrapOptimize = true;
+/** 全角标点按字体原始全宽显示（禁用浏览器标点挤压） */
+export const defaultMonacoFullWidthPunctuation = true;
+/** 允许标点出现在行首/行尾（解除避头尾禁则，保留英文单词与连续数字完整） */
+export const defaultMonacoAllowPunctuationAtLineStart = true;
 /** Monaco 阅读区：滚轮/跳转等是否使用平滑滚动动画 */
 export const defaultMonacoSmoothScrolling = true;
 /**

@@ -11,6 +11,8 @@ import {
   defaultLeadIndentFullWidth,
   defaultMonacoAdvancedWrapping,
   defaultMonacoCjkWrapOptimize,
+  defaultMonacoFullWidthPunctuation,
+  defaultMonacoAllowPunctuationAtLineStart,
   defaultMonacoCustomHighlight,
   defaultMonacoSmoothScrolling,
   parseScrollbarTrackBehavior,
@@ -213,6 +215,8 @@ export type SharedReaderSettingsSnapshot = {
   textConvertDigit: TextConvertWidthMode;
   monacoAdvancedWrapping: boolean;
   monacoCjkWrapOptimize: boolean;
+  monacoFullWidthPunctuation: boolean;
+  monacoAllowPunctuationAtLineStart: boolean;
   monacoSmoothScrolling: boolean;
   scrollbarTrackBehavior: import("../../constants/appUi").ScrollbarTrackBehavior;
   mouseWheelScrollSensitivity: number;
@@ -306,6 +310,14 @@ export function sharedReaderSettingsFromMainData(
       typeof data.monacoCjkWrapOptimize === "boolean"
         ? data.monacoCjkWrapOptimize
         : defaultMonacoCjkWrapOptimize,
+    monacoFullWidthPunctuation:
+      typeof data.monacoFullWidthPunctuation === "boolean"
+        ? data.monacoFullWidthPunctuation
+        : defaultMonacoFullWidthPunctuation,
+    monacoAllowPunctuationAtLineStart:
+      typeof data.monacoAllowPunctuationAtLineStart === "boolean"
+        ? data.monacoAllowPunctuationAtLineStart
+        : defaultMonacoAllowPunctuationAtLineStart,
     monacoSmoothScrolling:
       typeof data.monacoSmoothScrolling === "boolean"
         ? data.monacoSmoothScrolling
@@ -418,6 +430,8 @@ export function snapshotSharedReaderSettingsForMain(
     textConvertDigit: state.textConvertDigit,
     monacoAdvancedWrapping: state.monacoAdvancedWrapping,
     monacoCjkWrapOptimize: state.monacoCjkWrapOptimize,
+    monacoFullWidthPunctuation: state.monacoFullWidthPunctuation,
+    monacoAllowPunctuationAtLineStart: state.monacoAllowPunctuationAtLineStart,
     monacoSmoothScrolling: state.monacoSmoothScrolling,
     scrollbarTrackBehavior: state.scrollbarTrackBehavior,
     mouseWheelScrollSensitivity: state.mouseWheelScrollSensitivity,
