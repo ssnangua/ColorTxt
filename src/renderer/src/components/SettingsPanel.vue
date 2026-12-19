@@ -49,6 +49,8 @@ import {
   defaultFullscreenReaderWidthPercent,
   defaultFullscreenShowSystemTime,
   defaultMonacoCjkWrapOptimize,
+  defaultMonacoFullWidthPunctuation,
+  defaultMonacoAllowPunctuationAtLineStart,
   defaultMonacoSmoothScrolling,
   defaultScrollbarTrackBehavior,
   defaultMouseWheelScrollSensitivity,
@@ -161,6 +163,8 @@ export type SettingsApplyPayload = {
   monacoSmoothScrolling: boolean;
   scrollbarTrackBehavior: import("../constants/appUi").ScrollbarTrackBehavior;
   monacoCjkWrapOptimize: boolean;
+  monacoFullWidthPunctuation: boolean;
+  monacoAllowPunctuationAtLineStart: boolean;
   mouseWheelScrollSensitivity: number;
   fastScrollSensitivity: number;
   stickyChapterTitleEnabled: boolean;
@@ -223,6 +227,8 @@ const props = defineProps<{
   monacoSmoothScrolling: boolean;
   scrollbarTrackBehavior: import("../constants/appUi").ScrollbarTrackBehavior;
   monacoCjkWrapOptimize: boolean;
+  monacoFullWidthPunctuation: boolean;
+  monacoAllowPunctuationAtLineStart: boolean;
   mouseWheelScrollSensitivity: number;
   fastScrollSensitivity: number;
   stickyChapterTitleEnabled: boolean;
@@ -305,6 +311,10 @@ const draftReaderHorizontalInsetPx = ref(defaultReaderHorizontalInsetPx);
 const draftMonacoSmoothScrolling = ref(true);
 const draftScrollbarTrackBehavior = ref(defaultScrollbarTrackBehavior);
 const draftMonacoCjkWrapOptimize = ref(defaultMonacoCjkWrapOptimize);
+const draftMonacoFullWidthPunctuation = ref(defaultMonacoFullWidthPunctuation);
+const draftMonacoAllowPunctuationAtLineStart = ref(
+  defaultMonacoAllowPunctuationAtLineStart,
+);
 const draftMouseWheelScrollSensitivity = ref(
   defaultMouseWheelScrollSensitivity,
 );
@@ -403,6 +413,9 @@ function syncDraftFromProps() {
   draftMonacoSmoothScrolling.value = props.monacoSmoothScrolling;
   draftScrollbarTrackBehavior.value = props.scrollbarTrackBehavior;
   draftMonacoCjkWrapOptimize.value = props.monacoCjkWrapOptimize;
+  draftMonacoFullWidthPunctuation.value = props.monacoFullWidthPunctuation;
+  draftMonacoAllowPunctuationAtLineStart.value =
+    props.monacoAllowPunctuationAtLineStart;
   draftMouseWheelScrollSensitivity.value = clampMouseWheelScrollSensitivity(
     props.mouseWheelScrollSensitivity,
   );
@@ -625,6 +638,9 @@ function resetReadingDraft() {
   draftMonacoSmoothScrolling.value = defaultMonacoSmoothScrolling;
   draftScrollbarTrackBehavior.value = defaultScrollbarTrackBehavior;
   draftMonacoCjkWrapOptimize.value = defaultMonacoCjkWrapOptimize;
+  draftMonacoFullWidthPunctuation.value = defaultMonacoFullWidthPunctuation;
+  draftMonacoAllowPunctuationAtLineStart.value =
+    defaultMonacoAllowPunctuationAtLineStart;
   draftMouseWheelScrollSensitivity.value = defaultMouseWheelScrollSensitivity;
   draftFastScrollSensitivity.value = defaultFastScrollSensitivity;
   draftStickyChapterTitleEnabled.value = defaultStickyChapterTitleEnabled;
@@ -864,6 +880,9 @@ async function onConfirm() {
     monacoSmoothScrolling: draftMonacoSmoothScrolling.value,
     scrollbarTrackBehavior: draftScrollbarTrackBehavior.value,
     monacoCjkWrapOptimize: draftMonacoCjkWrapOptimize.value,
+    monacoFullWidthPunctuation: draftMonacoFullWidthPunctuation.value,
+    monacoAllowPunctuationAtLineStart:
+      draftMonacoAllowPunctuationAtLineStart.value,
     mouseWheelScrollSensitivity: clampMouseWheelScrollSensitivity(
       draftMouseWheelScrollSensitivity.value,
     ),
@@ -1068,6 +1087,12 @@ async function onClearCache() {
               v-model:draft-monaco-smooth-scrolling="draftMonacoSmoothScrolling"
               v-model:draft-scrollbar-track-behavior="draftScrollbarTrackBehavior"
               v-model:draft-monaco-cjk-wrap-optimize="draftMonacoCjkWrapOptimize"
+              v-model:draft-monaco-full-width-punctuation="
+                draftMonacoFullWidthPunctuation
+              "
+              v-model:draft-monaco-allow-punctuation-at-line-start="
+                draftMonacoAllowPunctuationAtLineStart
+              "
               v-model:draft-mouse-wheel-scroll-sensitivity="
                 draftMouseWheelScrollSensitivity
               "

@@ -134,6 +134,10 @@ export type PersistedSettingsData = {
   monacoAdvancedWrapping?: boolean;
   /** 简单换行下中文标点全角估算；高级换行开启时运行时停用 */
   monacoCjkWrapOptimize?: boolean;
+  /** 全角标点全宽显示（禁用浏览器标点挤压） */
+  monacoFullWidthPunctuation?: boolean;
+  /** 允许标点出现在行首/行尾（解除避头尾禁则） */
+  monacoAllowPunctuationAtLineStart?: boolean;
   /** Monaco 阅读区平滑滚动（滚轮、程序性 setScrollTop/revealLine 等） */
   monacoSmoothScrolling?: boolean;
   /** 只读滚动条轨道行为：`disabled` | `page` | `jump` */
@@ -467,6 +471,13 @@ export function loadPersistedSettingsData(
   }
   if (typeof obj.monacoCjkWrapOptimize === "boolean") {
     data.monacoCjkWrapOptimize = obj.monacoCjkWrapOptimize;
+  }
+  if (typeof obj.monacoFullWidthPunctuation === "boolean") {
+    data.monacoFullWidthPunctuation = obj.monacoFullWidthPunctuation;
+  }
+  if (typeof obj.monacoAllowPunctuationAtLineStart === "boolean") {
+    data.monacoAllowPunctuationAtLineStart =
+      obj.monacoAllowPunctuationAtLineStart;
   }
   if (typeof obj.monacoSmoothScrolling === "boolean") {
     data.monacoSmoothScrolling = obj.monacoSmoothScrolling;

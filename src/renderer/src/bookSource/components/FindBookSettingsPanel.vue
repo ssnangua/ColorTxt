@@ -35,6 +35,8 @@ import {
   defaultFullscreenReaderWidthPercent,
   defaultFullscreenShowSystemTime,
   defaultMonacoCjkWrapOptimize,
+  defaultMonacoFullWidthPunctuation,
+  defaultMonacoAllowPunctuationAtLineStart,
   defaultMonacoSmoothScrolling,
   defaultScrollbarTrackBehavior,
   defaultMouseWheelScrollSensitivity,
@@ -176,6 +178,10 @@ const draftReaderHorizontalInsetPx = ref(defaultReaderHorizontalInsetPx);
 const draftMonacoSmoothScrolling = ref(defaultMonacoSmoothScrolling);
 const draftScrollbarTrackBehavior = ref(defaultScrollbarTrackBehavior);
 const draftMonacoCjkWrapOptimize = ref(defaultMonacoCjkWrapOptimize);
+const draftMonacoFullWidthPunctuation = ref(defaultMonacoFullWidthPunctuation);
+const draftMonacoAllowPunctuationAtLineStart = ref(
+  defaultMonacoAllowPunctuationAtLineStart,
+);
 const draftMouseWheelScrollSensitivity = ref(
   defaultMouseWheelScrollSensitivity,
 );
@@ -308,6 +314,9 @@ function syncSharedReaderDraftFromStore() {
   draftMonacoSmoothScrolling.value = fb.monacoSmoothScrolling.value;
   draftScrollbarTrackBehavior.value = fb.scrollbarTrackBehavior.value;
   draftMonacoCjkWrapOptimize.value = fb.monacoCjkWrapOptimize.value;
+  draftMonacoFullWidthPunctuation.value = fb.monacoFullWidthPunctuation.value;
+  draftMonacoAllowPunctuationAtLineStart.value =
+    fb.monacoAllowPunctuationAtLineStart.value;
   draftMouseWheelScrollSensitivity.value = clampMouseWheelScrollSensitivity(
     fb.mouseWheelScrollSensitivity.value,
   );
@@ -414,6 +423,9 @@ function resetReadingDraft() {
   draftMonacoSmoothScrolling.value = defaultMonacoSmoothScrolling;
   draftScrollbarTrackBehavior.value = defaultScrollbarTrackBehavior;
   draftMonacoCjkWrapOptimize.value = defaultMonacoCjkWrapOptimize;
+  draftMonacoFullWidthPunctuation.value = defaultMonacoFullWidthPunctuation;
+  draftMonacoAllowPunctuationAtLineStart.value =
+    defaultMonacoAllowPunctuationAtLineStart;
   draftMouseWheelScrollSensitivity.value = defaultMouseWheelScrollSensitivity;
   draftFastScrollSensitivity.value = defaultFastScrollSensitivity;
   draftStickyChapterTitleEnabled.value = defaultStickyChapterTitleEnabled;
@@ -591,6 +603,9 @@ async function onConfirm() {
   fb.monacoSmoothScrolling.value = draftMonacoSmoothScrolling.value;
   fb.scrollbarTrackBehavior.value = draftScrollbarTrackBehavior.value;
   fb.monacoCjkWrapOptimize.value = draftMonacoCjkWrapOptimize.value;
+  fb.monacoFullWidthPunctuation.value = draftMonacoFullWidthPunctuation.value;
+  fb.monacoAllowPunctuationAtLineStart.value =
+    draftMonacoAllowPunctuationAtLineStart.value;
   fb.mouseWheelScrollSensitivity.value = clampMouseWheelScrollSensitivity(
     draftMouseWheelScrollSensitivity.value,
   );
@@ -755,6 +770,12 @@ watch(draftFontSize, (size) => {
               v-model:draft-monaco-smooth-scrolling="draftMonacoSmoothScrolling"
               v-model:draft-scrollbar-track-behavior="draftScrollbarTrackBehavior"
               v-model:draft-monaco-cjk-wrap-optimize="draftMonacoCjkWrapOptimize"
+              v-model:draft-monaco-full-width-punctuation="
+                draftMonacoFullWidthPunctuation
+              "
+              v-model:draft-monaco-allow-punctuation-at-line-start="
+                draftMonacoAllowPunctuationAtLineStart
+              "
               v-model:draft-mouse-wheel-scroll-sensitivity="
                 draftMouseWheelScrollSensitivity
               "

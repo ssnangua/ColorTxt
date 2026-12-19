@@ -144,6 +144,8 @@ import {
   defaultTextConvertZhMode,
   defaultMonacoAdvancedWrapping,
   defaultMonacoCjkWrapOptimize,
+  defaultMonacoFullWidthPunctuation,
+  defaultMonacoAllowPunctuationAtLineStart,
   defaultMonacoCustomHighlight,
   defaultMonacoSmoothScrolling,
   defaultScrollbarTrackBehavior,
@@ -681,6 +683,12 @@ const chapterMinCharCount = ref(defaultChapterMinCharCount);
 const monacoAdvancedWrapping = ref(defaultMonacoAdvancedWrapping);
 /** 简单换行下中文标点全角估算（高级换行开启时运行时停用） */
 const monacoCjkWrapOptimize = ref(defaultMonacoCjkWrapOptimize);
+/** 全角标点全宽显示（禁用浏览器标点挤压） */
+const monacoFullWidthPunctuation = ref(defaultMonacoFullWidthPunctuation);
+/** 允许标点出现在行首/行尾（解除避头尾禁则） */
+const monacoAllowPunctuationAtLineStart = ref(
+  defaultMonacoAllowPunctuationAtLineStart,
+);
 /** Monaco 阅读区平滑滚动（设置可关） */
 const monacoSmoothScrolling = ref(defaultMonacoSmoothScrolling);
 const scrollbarTrackBehavior = ref(defaultScrollbarTrackBehavior);
@@ -1204,6 +1212,8 @@ const persistence = useAppPersistence({
   chapterMinCharCount,
   monacoAdvancedWrapping,
   monacoCjkWrapOptimize,
+  monacoFullWidthPunctuation,
+  monacoAllowPunctuationAtLineStart,
   monacoSmoothScrolling,
   scrollbarTrackBehavior,
   mouseWheelScrollSensitivity,
@@ -3483,6 +3493,9 @@ async function applySettings(payload: SettingsApplyPayload) {
   monacoSmoothScrolling.value = payload.monacoSmoothScrolling;
   scrollbarTrackBehavior.value = payload.scrollbarTrackBehavior;
   monacoCjkWrapOptimize.value = payload.monacoCjkWrapOptimize;
+  monacoFullWidthPunctuation.value = payload.monacoFullWidthPunctuation;
+  monacoAllowPunctuationAtLineStart.value =
+    payload.monacoAllowPunctuationAtLineStart;
   mouseWheelScrollSensitivity.value = clampMouseWheelScrollSensitivity(
     payload.mouseWheelScrollSensitivity,
   );
@@ -4149,6 +4162,10 @@ useAppShellThemeWatch({
           :chapter-min-char-count="chapterMinCharCount"
           :monaco-advanced-wrapping="monacoAdvancedWrapping"
           :monaco-cjk-wrap-optimize="monacoCjkWrapOptimize"
+          :monaco-full-width-punctuation="monacoFullWidthPunctuation"
+          :monaco-allow-punctuation-at-line-start="
+            monacoAllowPunctuationAtLineStart
+          "
           :line-spacing-px="readerLineSpacingPx"
           :letter-spacing-px="readerLetterSpacingPx"
           :horizontal-inset-px="readerHorizontalInsetPx"
@@ -4439,6 +4456,10 @@ useAppShellThemeWatch({
       :monaco-smooth-scrolling="monacoSmoothScrolling"
       :scrollbar-track-behavior="scrollbarTrackBehavior"
       :monaco-cjk-wrap-optimize="monacoCjkWrapOptimize"
+      :monaco-full-width-punctuation="monacoFullWidthPunctuation"
+      :monaco-allow-punctuation-at-line-start="
+        monacoAllowPunctuationAtLineStart
+      "
       :mouse-wheel-scroll-sensitivity="mouseWheelScrollSensitivity"
       :fast-scroll-sensitivity="fastScrollSensitivity"
       :sticky-chapter-title-enabled="stickyChapterTitleEnabled"

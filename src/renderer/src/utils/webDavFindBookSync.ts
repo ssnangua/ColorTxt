@@ -54,6 +54,8 @@ const UI_READER_KEYS = [
   "txtrDelimitedMatchCrossLine",
   "monacoAdvancedWrapping",
   "monacoCjkWrapOptimize",
+  "monacoFullWidthPunctuation",
+  "monacoAllowPunctuationAtLineStart",
   "monacoSmoothScrolling",
   "scrollbarTrackBehavior",
   "mouseWheelScrollSensitivity",

@@ -277,6 +277,8 @@ export function useAppPersistence(deps: {
   chapterMinCharCount: Ref<number>;
   monacoAdvancedWrapping: Ref<boolean>;
   monacoCjkWrapOptimize: Ref<boolean>;
+  monacoFullWidthPunctuation: Ref<boolean>;
+  monacoAllowPunctuationAtLineStart: Ref<boolean>;
   monacoSmoothScrolling: Ref<boolean>;
   scrollbarTrackBehavior: Ref<
     import("../constants/appUi").ScrollbarTrackBehavior
@@ -433,6 +435,9 @@ export function useAppPersistence(deps: {
       chapterMinCharCount: deps.chapterMinCharCount.value,
       monacoAdvancedWrapping: deps.monacoAdvancedWrapping.value,
       monacoCjkWrapOptimize: deps.monacoCjkWrapOptimize.value,
+      monacoFullWidthPunctuation: deps.monacoFullWidthPunctuation.value,
+      monacoAllowPunctuationAtLineStart:
+        deps.monacoAllowPunctuationAtLineStart.value,
       monacoSmoothScrolling: deps.monacoSmoothScrolling.value,
       scrollbarTrackBehavior: deps.scrollbarTrackBehavior.value,
       mouseWheelScrollSensitivity: deps.mouseWheelScrollSensitivity.value,
@@ -1347,6 +1352,13 @@ export function useAppPersistence(deps: {
       }
       if (typeof data.monacoCjkWrapOptimize === "boolean") {
         deps.monacoCjkWrapOptimize.value = data.monacoCjkWrapOptimize;
+      }
+      if (typeof data.monacoFullWidthPunctuation === "boolean") {
+        deps.monacoFullWidthPunctuation.value = data.monacoFullWidthPunctuation;
+      }
+      if (typeof data.monacoAllowPunctuationAtLineStart === "boolean") {
+        deps.monacoAllowPunctuationAtLineStart.value =
+          data.monacoAllowPunctuationAtLineStart;
       }
       if (typeof data.monacoSmoothScrolling === "boolean") {
         deps.monacoSmoothScrolling.value = data.monacoSmoothScrolling;

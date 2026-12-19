@@ -43,6 +43,8 @@ export const WINDOW_LOCAL_MAIN_SETTING_KEYS: ReadonlySet<string> = new Set([
   "textConvertDigit",
   "monacoAdvancedWrapping",
   "monacoCjkWrapOptimize",
+  "monacoFullWidthPunctuation",
+  "monacoAllowPunctuationAtLineStart",
   "monacoSmoothScrolling",
   "scrollbarTrackBehavior",
   "mouseWheelScrollSensitivity",

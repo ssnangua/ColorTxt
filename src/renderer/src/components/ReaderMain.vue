@@ -55,6 +55,10 @@ import {
   setCjkWrapOptimizeEnabled,
 } from "../monaco/cjkWrapOptimize";
 import {
+  setMonacoAllowPunctuationAtLineStartEnabled,
+  setMonacoFullWidthPunctuationEnabled,
+} from "../monaco/punctuationWrap";
+import {
   getLineSpacingPx,
   setLineSpacingPx as applyMonacoLineSpacingPx,
   clampLineSpacingPx as clampMonacoLineSpacingPx,
@@ -132,6 +136,8 @@ import {
   defaultLeadIndentFullWidth,
   defaultMonacoAdvancedWrapping,
   defaultMonacoCjkWrapOptimize,
+  defaultMonacoFullWidthPunctuation,
+  defaultMonacoAllowPunctuationAtLineStart,
   defaultMonacoCustomHighlight,
   defaultMonacoSmoothScrolling,
   defaultScrollbarTrackBehavior,
@@ -592,6 +598,10 @@ const props = withDefaults(
      * 简单换行下将 ——/…… 等按全角估算；开启高级换行时运行时自动停用。
      */
     monacoCjkWrapOptimize?: boolean;
+    /** 全角标点按字体原始全宽显示（禁用浏览器标点挤压） */
+    monacoFullWidthPunctuation?: boolean;
+    /** 允许标点出现在行首/行尾（解除避头尾禁则） */
+    monacoAllowPunctuationAtLineStart?: boolean;
     /** 每个物理行结束后的额外间距（px） */
     lineSpacingPx?: number;
     /** Monaco 字间距（px） */
@@ -725,6 +735,8 @@ const props = withDefaults(
     compressBlankLines: defaultCompressBlankLines,
     monacoAdvancedWrapping: defaultMonacoAdvancedWrapping,
     monacoCjkWrapOptimize: defaultMonacoCjkWrapOptimize,
+    monacoFullWidthPunctuation: defaultMonacoFullWidthPunctuation,
+    monacoAllowPunctuationAtLineStart: defaultMonacoAllowPunctuationAtLineStart,
     lineSpacingPx: defaultLineSpacingPx,
     letterSpacingPx: defaultLetterSpacingPx,
     horizontalInsetPx: defaultReaderHorizontalInsetPx,
@@ -1739,6 +1751,21 @@ watch(
   () => props.monacoCjkWrapOptimize,
   () => {
     void syncCjkWrapOptimizeFlag(true);
+  },
+);
+
+watch(
+  () =>
+    [
+      props.monacoFullWidthPunctuation,
+      props.monacoAllowPunctuationAtLineStart,
+    ] as const,
+  ([fw, allowStart]) => {
+    setMonacoFullWidthPunctuationEnabled(fw);
+    setMonacoAllowPunctuationAtLineStartEnabled(allowStart);
+    void applyWrappingLayoutChange(() => {
+      forceWrappingRecalc();
+    });
   },
 );
 
@@ -5184,6 +5211,10 @@ onMounted(() => {
   ensureStickyChapterBarClickDisabled();
 
   syncCjkWrapOptimizeFlag(false);
+  setMonacoFullWidthPunctuationEnabled(props.monacoFullWidthPunctuation);
+  setMonacoAllowPunctuationAtLineStartEnabled(
+    props.monacoAllowPunctuationAtLineStart,
+  );
   applyMonacoLineSpacingPx(props.lineSpacingPx);
 
   editor.value = monaco.editor.create(editorEl.value!, {
@@ -5734,6 +5765,7 @@ watch(smartFormatReviewActive, (active) => {
       'content--clickMode': readerClickTurnPageActive,
       'content--hInset': horizontalInsetActive,
       'content--hInsetWindowPin': horizontalInsetWindowPin,
+      'content--fullWidthPunctuation': monacoFullWidthPunctuation,
     }"
     :style="horizontalInsetStyle"
   >

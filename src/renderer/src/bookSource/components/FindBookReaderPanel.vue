@@ -232,6 +232,8 @@ const {
   textConvertDigit,
   monacoAdvancedWrapping,
   monacoCjkWrapOptimize,
+  monacoFullWidthPunctuation,
+  monacoAllowPunctuationAtLineStart,
   monacoSmoothScrolling,
   scrollbarTrackBehavior,
   mouseWheelScrollSensitivity,
@@ -2525,6 +2527,10 @@ const modalRef = ref<InstanceType<typeof AppModal> | null>(null);
             :chapter-min-char-count="chapterMinCharCount"
             :monaco-advanced-wrapping="monacoAdvancedWrapping"
             :monaco-cjk-wrap-optimize="monacoCjkWrapOptimize"
+            :monaco-full-width-punctuation="monacoFullWidthPunctuation"
+            :monaco-allow-punctuation-at-line-start="
+              monacoAllowPunctuationAtLineStart
+            "
             :line-spacing-px="readerLineSpacingPx"
             :letter-spacing-px="readerLetterSpacingPx"
             :horizontal-inset-px="readerHorizontalInsetPx"
