@@ -76,6 +76,9 @@ export function resolveMimoApiBaseUrlFromApiKey(apiKey: string): string {
   return MIMO_API_BASE_URL;
 }
 
+/** TrustedRouter OpenAI 兼容 API Base URL（聚合网关） */
+export const TRUSTEDROUTER_API_BASE_URL = "https://api.trustedrouter.com/v1";
+
 /** 对话 API 推荐服务商（OpenAI 兼容 /chat/completions） */
 export type ChatApiProviderPreset = {
   id: string;
@@ -175,6 +178,11 @@ const CHAT_API_PROVIDER_KNOWN_PRESETS: readonly ChatApiProviderPreset[] = [
     deepThinkingAdapted: true,
   },
   {
+    id: "trustedrouter",
+    label: "TrustedRouter",
+    baseUrl: TRUSTEDROUTER_API_BASE_URL,
+  },
+  {
     id: "google-gemini",
     label: "Google Gemini（OpenAI 兼容）",
     baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai",
@@ -248,7 +256,18 @@ export function mimoApiLikely(baseUrl: string): boolean {
   return u.includes("xiaomimimo.com") || u.includes("mimo.mi.com");
 }
 
-/** OpenAI 兼容对话/向量：MiMo 使用 api-key 头，其余默认 Bearer */
+/** 接口地址是否为 TrustedRouter */
+export function trustedRouterApiLikely(baseUrl: string): boolean {
+  return (
+    normalizeChatPresetBaseUrl(baseUrl).toLowerCase() ===
+    TRUSTEDROUTER_API_BASE_URL
+  );
+}
+
+/**
+ * OpenAI 兼容对话/向量：MiMo 使用 api-key 头，其余默认 Bearer。
+ * TrustedRouter 另带固定的应用名 `X-Title`（不含用户数据）。
+ */
 export function applyOpenAiCompatAuthHeaders(
   headers: Record<string, string>,
   baseUrl: string,
@@ -261,6 +280,7 @@ export function applyOpenAiCompatAuthHeaders(
     return;
   }
   headers.Authorization = `Bearer ${key}`;
+  if (trustedRouterApiLikely(baseUrl)) headers["X-Title"] = "ColorTxt";
 }
 
 export function findChatProviderPresetByBaseUrl(
